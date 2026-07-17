@@ -1,0 +1,1219 @@
+<title>Lead Card Slider — PRD</title>
+
+<style>
+  :root {
+    --paper:      #F4F6F8;
+    --surface:    #FFFFFF;
+    --ink:        #101720;
+    --muted:      #59667A;
+    --faint:      #8592A6;
+    --rule:       #D6DCE4;
+    --rule-soft:  #E6EBF1;
+    --accent:     #17479E;
+    --accent-bg:  #E8EEF9;
+    --warn:       #B4520A;
+    --warn-bg:    #FBF0E6;
+    --good:       #1B6B45;
+
+    --display: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Segoe UI", system-ui, sans-serif;
+    --body: "Sitka Text", "Constantia", "Charter", Georgia, "Times New Roman", serif;
+    --mono: "Consolas", ui-monospace, "SF Mono", Menlo, monospace;
+
+    --measure: 66ch;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:     #0E1319;
+      --surface:   #151C24;
+      --ink:       #E4E9EF;
+      --muted:     #99A5B5;
+      --faint:     #74808F;
+      --rule:      #2A3542;
+      --rule-soft: #1E2731;
+      --accent:    #7BA5F7;
+      --accent-bg: #16233A;
+      --warn:      #E39A55;
+      --warn-bg:   #2A1F14;
+      --good:      #5FBF8E;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:     #0E1319;
+    --surface:   #151C24;
+    --ink:       #E4E9EF;
+    --muted:     #99A5B5;
+    --faint:     #74808F;
+    --rule:      #2A3542;
+    --rule-soft: #1E2731;
+    --accent:    #7BA5F7;
+    --accent-bg: #16233A;
+    --warn:      #E39A55;
+    --warn-bg:   #2A1F14;
+    --good:      #5FBF8E;
+  }
+
+  :root[data-theme="light"] {
+    --paper:     #F4F6F8;
+    --surface:   #FFFFFF;
+    --ink:       #101720;
+    --muted:     #59667A;
+    --faint:     #8592A6;
+    --rule:      #D6DCE4;
+    --rule-soft: #E6EBF1;
+    --accent:    #17479E;
+    --accent-bg: #E8EEF9;
+    --warn:      #B4520A;
+    --warn-bg:   #FBF0E6;
+    --good:      #1B6B45;
+  }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: var(--accent); }
+  a:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* ---------- shell ---------- */
+
+  .shell {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 24px 120px;
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+
+  /* ---------- masthead ---------- */
+
+  .masthead {
+    grid-column: 1 / -1;
+    border-bottom: 2px solid var(--ink);
+    padding: 56px 0 20px;
+    margin-bottom: 44px;
+  }
+
+  .stamp {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin-bottom: 26px;
+  }
+
+  .stamp b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .masthead h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: clamp(38px, 6vw, 66px);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    margin-bottom: 14px;
+  }
+
+  .masthead .deck {
+    color: var(--muted);
+    font-size: 19px;
+    max-width: 60ch;
+  }
+
+  /* ---------- rail ---------- */
+
+  .rail {
+    position: sticky;
+    top: 24px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-left: 1px solid var(--rule);
+    padding-left: 0;
+  }
+
+  .rail a {
+    display: grid;
+    grid-template-columns: 26px 1fr;
+    gap: 4px;
+    padding: 6px 8px 6px 12px;
+    color: var(--muted);
+    text-decoration: none;
+    border-left: 2px solid transparent;
+    margin-left: -1px;
+  }
+
+  .rail a:hover {
+    color: var(--ink);
+    border-left-color: var(--accent);
+    background: var(--rule-soft);
+  }
+
+  .rail a .n { color: var(--faint); }
+  .rail a:hover .n { color: var(--accent); }
+
+  /* ---------- sections ---------- */
+
+  .doc { min-width: 0; }
+
+  section {
+    padding-top: 8px;
+    margin-bottom: 64px;
+    scroll-margin-top: 20px;
+  }
+
+  .h {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 10px;
+    margin-bottom: 22px;
+  }
+
+  .h .n {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  .h h2 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 27px;
+    letter-spacing: 0.005em;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  h3 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 19px;
+    margin: 34px 0 12px;
+    letter-spacing: 0.01em;
+  }
+
+  p, ul, ol { max-width: var(--measure); }
+  p { margin-bottom: 15px; }
+
+  ul, ol {
+    margin: 0 0 15px;
+    padding-left: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  li::marker { color: var(--faint); }
+
+  strong { font-weight: 700; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    background: var(--rule-soft);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 0.08em 0.34em;
+    white-space: nowrap;
+  }
+
+  /* ---------- prime directive ---------- */
+
+  .directive {
+    background: var(--accent-bg);
+    border: 1px solid var(--accent);
+    border-left-width: 4px;
+    padding: 24px 26px;
+    margin-bottom: 24px;
+    max-width: var(--measure);
+  }
+
+  .directive .lede {
+    font-family: var(--display);
+    font-size: 22px;
+    line-height: 1.32;
+    letter-spacing: 0.005em;
+    margin-bottom: 12px;
+    text-wrap: balance;
+  }
+
+  .directive p:last-child { margin-bottom: 0; }
+
+  .testbox {
+    border: 1px dashed var(--accent);
+    padding: 16px 20px;
+    margin: 22px 0 4px;
+    max-width: var(--measure);
+    text-align: center;
+  }
+
+  .testbox .lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .testbox .q {
+    font-family: var(--display);
+    font-size: 21px;
+    color: var(--accent);
+    line-height: 1.3;
+  }
+
+  /* ---------- defect callouts ---------- */
+
+  .defects {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .defect {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--warn);
+    padding: 18px 20px;
+  }
+
+  .defect .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--warn);
+    background: var(--warn-bg);
+    border: 1px solid var(--warn);
+    padding: 2px 7px;
+    border-radius: 2px;
+    margin-right: 9px;
+    white-space: nowrap;
+  }
+
+  /* A claim the build disproved. Kept visible rather than quietly rewritten —
+     what the data actually said is the most useful thing on the page. */
+  .defect.corrected {
+    border-left-color: var(--accent);
+  }
+
+  .defect.corrected .tag {
+    color: var(--accent);
+    background: var(--accent-bg);
+    border-color: var(--accent);
+  }
+
+  .amend {
+    border: 1px dashed var(--accent);
+    background: var(--accent-bg);
+    padding: 14px 18px;
+    margin-top: 12px;
+  }
+
+  .amend .lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    display: block;
+    margin-bottom: 7px;
+  }
+
+  .amend p {
+    max-width: none;
+    font-size: 15px;
+  }
+
+  .amend p:last-child {
+    margin-bottom: 0;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+  }
+
+  .metric {
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    padding: 14px 16px;
+  }
+
+  .metric .v {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .metric .k {
+    font-family: var(--body);
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.35;
+  }
+
+  .defect h4 {
+    font-family: var(--display);
+    font-size: 18px;
+    font-weight: 600;
+    display: inline;
+    letter-spacing: 0.01em;
+  }
+
+  .defect .bd { margin-top: 12px; }
+  .defect p, .defect ul, .defect ol { max-width: none; }
+  .defect p:last-child, .defect ul:last-child, .defect ol:last-child { margin-bottom: 0; }
+
+  .fix {
+    font-family: var(--body);
+    border-top: 1px solid var(--rule-soft);
+    margin-top: 12px;
+    padding-top: 11px;
+    color: var(--ink);
+  }
+
+  .fix::before {
+    content: "FIX";
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--good);
+    margin-right: 10px;
+    font-weight: 700;
+  }
+
+  /* ---------- goals split ---------- */
+
+  .split {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .col {
+    border-top: 2px solid var(--ink);
+    padding-top: 14px;
+  }
+
+  .col.neg { border-top-color: var(--faint); }
+
+  .col h3 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+    font-weight: 700;
+  }
+
+  .col.neg h3 { color: var(--muted); }
+  .col ul { max-width: none; font-size: 15.5px; }
+  .col.neg ul { color: var(--muted); }
+
+  /* ---------- tables ---------- */
+
+  .tw {
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    margin-bottom: 18px;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+
+  thead th {
+    background: var(--rule-soft);
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    padding: 9px 12px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  tbody td {
+    border-bottom: 1px solid var(--rule-soft);
+    padding: 9px 12px;
+    vertical-align: top;
+  }
+
+  tbody tr:last-child td { border-bottom: 0; }
+
+  td.num {
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    width: 1%;
+  }
+
+  td.key { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  td.note { font-family: var(--body); font-size: 15px; color: var(--muted); min-width: 22ch; }
+
+  .who {
+    font-size: 9.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    padding: 2px 6px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .who.human {
+    color: var(--warn);
+    border-color: var(--warn);
+    background: var(--warn-bg);
+    font-weight: 700;
+  }
+
+  /* ---------- phone spec ---------- */
+
+  .verdict {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin: 20px 0;
+  }
+
+  .vcard {
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    padding: 16px 18px;
+  }
+
+  .vcard .state {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 9px;
+  }
+
+  .vcard.ok .state { color: var(--good); }
+  .vcard.no .state { color: var(--warn); }
+  .vcard.none .state { color: var(--faint); }
+
+  .vcard .digits {
+    font-family: var(--mono);
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+    margin-bottom: 8px;
+    color: var(--ink);
+  }
+
+  .vcard p {
+    font-size: 14.5px;
+    color: var(--muted);
+    margin: 0;
+    max-width: none;
+    line-height: 1.5;
+  }
+
+  .banned {
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--faint);
+    background: var(--surface);
+    padding: 16px 20px;
+    max-width: var(--measure);
+    margin-top: 20px;
+  }
+
+  .banned .lbl {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .banned p { margin: 0; max-width: none; color: var(--muted); font-size: 15.5px; }
+
+  /* ---------- pipeline ---------- */
+
+  .flow {
+    overflow-x: auto;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+
+  .flow pre {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink);
+  }
+
+  .flow .em { color: var(--accent); font-weight: 700; }
+  .flow .hu { color: var(--warn); font-weight: 700; }
+
+  pre.code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 18px 20px;
+    overflow-x: auto;
+    margin-bottom: 18px;
+    color: var(--ink);
+  }
+
+  pre.code .c { color: var(--faint); }
+
+  /* ---------- acceptance ---------- */
+
+  .acc-group {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: 7px;
+    margin: 30px 0 4px;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .acc-group .hint {
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-weight: 400;
+    font-family: var(--body);
+    font-size: 13px;
+    color: var(--faint);
+  }
+
+  .checks {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    list-style: none;
+  }
+
+  .checks li {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 10px;
+    align-items: baseline;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--rule-soft);
+    font-size: 15.5px;
+  }
+
+  .checks li .id {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    text-align: center;
+    padding: 2px 0;
+  }
+
+  .checks li.hot .id {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-bg);
+    font-weight: 700;
+  }
+
+  /* ---------- open questions ---------- */
+
+  .oq {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: var(--measure);
+  }
+
+  .q {
+    border: 1px solid var(--rule);
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    padding: 16px 20px;
+  }
+
+  .q h4 {
+    font-family: var(--display);
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .q p { margin: 0; max-width: none; font-size: 15.5px; color: var(--muted); }
+
+  .lean {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-top: 9px;
+    display: block;
+  }
+
+  footer {
+    grid-column: 1 / -1;
+    border-top: 2px solid var(--ink);
+    padding-top: 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  @media (max-width: 900px) {
+    .shell {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding-bottom: 80px;
+    }
+    .rail {
+      position: static;
+      border-left: 0;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 0;
+      padding: 8px 0;
+      margin-bottom: 36px;
+    }
+    .rail a { border-left: 0; padding: 5px 10px; grid-template-columns: auto auto; }
+    .rail a:hover { background: transparent; text-decoration: underline; }
+  }
+</style>
+
+<div class="shell">
+
+  <header class="masthead">
+    <div class="stamp">
+      <span>Product requirements</span>
+      <span>Status <b>Built — all 26 criteria passing</b></span>
+      <span>Owner <b>ashra</b></span>
+      <span>Rev <b>2026-07-17</b></span>
+    </div>
+    <h1>Lead Card Slider</h1>
+    <p class="deck">A scrape-to-call tool. Messy Google Maps exports become one clean sheet, and that sheet becomes a deck of cards built around a single action: tap the number, start the conversation.</p>
+    <div class="amend" style="margin-top: 22px">
+      <span class="lbl">This document was edited by the build</span>
+      <p>Three claims below were written before anyone read the bytes, and the data disproved them: the mojibake defect <strong>does not exist</strong> (§4.1 B), the phone <strong>does not shift columns</strong> (§4.1 A), and a defect nobody had spotted <strong>does</strong> (§4.1 E — a quarter of the “reviews” are not reviews). They are marked in place rather than quietly rewritten, because what the data actually said is the most useful thing on this page.</p>
+    </div>
+  </header>
+
+  <nav class="rail" aria-label="Sections">
+    <a href="#s1"><span class="n">1</span><span>What this is</span></a>
+    <a href="#s2"><span class="n">2</span><span>Prime directive</span></a>
+    <a href="#s3"><span class="n">3</span><span>Scope</span></a>
+    <a href="#s4"><span class="n">4</span><span>The raw scrape</span></a>
+    <a href="#s5"><span class="n">5</span><span>The Excel sheet</span></a>
+    <a href="#s6"><span class="n">6</span><span>Phone &amp; WhatsApp</span></a>
+    <a href="#s7"><span class="n">7</span><span>The web app</span></a>
+    <a href="#s8"><span class="n">8</span><span>Pipeline</span></a>
+    <a href="#s9"><span class="n">9</span><span>Acceptance</span></a>
+    <a href="#s10"><span class="n">10</span><span>Open questions</span></a>
+  </nav>
+
+  <main class="doc">
+
+    <!-- 1 -->
+    <section id="s1">
+      <div class="h"><span class="n">§1</span><h2>What this is</h2></div>
+      <p>We scrape businesses from Google Maps by hand. The scraper dumps a CSV with machine-generated column names — <code>qBF1Pd</code>, <code>W4Efsd 3</code> — and a lot of noise. That dump is unusable as it stands.</p>
+      <p>This project does two things:</p>
+      <ol>
+        <li><strong>Clean the scrape into one canonical Excel sheet</strong> with human-readable columns. This sheet is the single source of truth, and it is the thing a person edits by hand.</li>
+        <li><strong>Build a React web app</strong> — a card slider on top of that sheet. One lead per card, big readable text, WhatsApp number front and centre, left and right arrows to move through the deck. Fifty leads scraped, fifty cards.</li>
+      </ol>
+      <p>The card is a <strong>calling aid</strong>. Someone looks at it, taps WhatsApp, and talks to the lead. Everything on the card exists to support that one action. Anything that doesn't help make the call doesn't go on the card.</p>
+    </section>
+
+    <!-- 2 -->
+    <section id="s2">
+      <div class="h"><span class="n">§2</span><h2>This is a general-purpose tool, not a real-estate tool</h2></div>
+
+      <div class="directive">
+        <p class="lede">The tool must work for any niche, anywhere in the world. Real estate is a dummy dataset.</p>
+        <p>Dentists in Berlin, gyms in São Paulo, salons in Dubai, plumbers in Manchester — all must flow through unchanged. The sample file (Jayanagar real-estate agents) exists only to test against real messy data. Nothing about it is special.</p>
+      </div>
+
+      <p>Concretely, that means five things:</p>
+      <ul>
+        <li><strong>No hardcoded country.</strong> No <code>+91</code>, no India-specific phone logic, no assumption about number length or mobile prefixes. Phone handling is library-driven and region-parameterised (§6).</li>
+        <li><strong>No hardcoded niche.</strong> Nothing in the code knows what a "Real estate agency" is. Category is a passthrough string, rendered as-is — never branched on, never validated against a list, never used to filter.</li>
+        <li><strong>No filtering.</strong> Every scraped row becomes a card. The sample carries jewellery stores, a lawyer, coworking spaces and a gold buyer alongside the agents, and the app does not care. Deciding what to scrape happens upstream of us; this tool renders what it's handed.</li>
+        <li><strong>No language or script assumption.</strong> Business names will arrive in Arabic, Japanese, Cyrillic, Thai. The UI must render them correctly, right-to-left included (§7.4).</li>
+        <li><strong>Config, not code.</strong> Anything region-specific lives in <code>config.yaml</code> (§8.1). A new country or niche must require editing config at most — never touching source.</li>
+      </ul>
+
+      <div class="testbox">
+        <span class="lbl">Test every decision against this</span>
+        <span class="q">“Would this still be right for a taco truck in Mexico City?”</span>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section id="s3">
+      <div class="h"><span class="n">§3</span><h2>Scope</h2></div>
+      <div class="split">
+        <div class="col">
+          <h3>Goals</h3>
+          <ul>
+            <li>Turn a raw scrape into a clean Excel sheet in one command, repeatably.</li>
+            <li>Show N leads as N cards, navigable with arrows, readable from arm's length.</li>
+            <li>Tapping the WhatsApp number opens a chat with that lead. Zero typing.</li>
+            <li>A non-technical person can open the Excel, fix a name, re-run, and see it on the card.</li>
+            <li>Swapping in a scrape from a different niche or country requires no code change.</li>
+          </ul>
+        </div>
+        <div class="col neg">
+          <h3>Not in v1</h3>
+          <ul>
+            <li>Automating the scrape. Scraping stays manual.</li>
+            <li>A backend, a database, login, or multi-user anything.</li>
+            <li>Editing leads inside the UI. Excel is the only place data is edited.</li>
+            <li>Call-outcome tracking or CRM features.</li>
+            <li>Instagram data. The schema reserves a column (§5); v1 ships Maps-only.</li>
+            <li>Translating or transliterating content. Source text is rendered faithfully.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section id="s4">
+      <div class="h"><span class="n">§4</span><h2>The raw scrape</h2></div>
+      <p>Reference file: <code>google (8).csv</code>, 100 rows. Google Maps' DOM class names become the column headers, so these names hold across scrapes <em>of Maps</em> regardless of niche or country.</p>
+
+      <div class="tw">
+        <table>
+          <thead>
+            <tr><th>Raw column</th><th>Meaning</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="key">hfpxzc href</td><td class="note">Google Maps place URL</td></tr>
+            <tr><td class="key">qBF1Pd</td><td class="note">Business name</td></tr>
+            <tr><td class="key">MW4etd</td><td class="note">Rating, e.g. 4.8</td></tr>
+            <tr><td class="key">UY7F9</td><td class="note">Review count, parenthesised — (29), (7,648)</td></tr>
+            <tr><td class="key">W4Efsd</td><td class="note">Category — “Real estate agency”, “Jewelry store”</td></tr>
+            <tr><td class="key">W4Efsd 2 – 6</td><td class="note"><strong>Unstable.</strong> Some mix of separator dot, address, open status, hours, phone</td></tr>
+            <tr><td class="key">Cw1rxd, Cw1rxd 2</td><td class="note">Icon glyph — junk</td></tr>
+            <tr><td class="key">R8c4Qb, R8c4Qb 2</td><td class="note">Button label, “Website” / “Directions” — junk</td></tr>
+            <tr><td class="key">Jn12ke src</td><td class="note">Photo URL, usually the grey default avatar</td></tr>
+            <tr><td class="key">ah5Ghc</td><td class="note">A one-line review snippet</td></tr>
+            <tr><td class="key">lcr4fd href</td><td class="note">Website URL</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>§4.1 &nbsp;Four defects we must handle</h3>
+      <p>All four are real, all four are present in the sample, and each one silently corrupts output if ignored.</p>
+
+      <div class="defects">
+
+        <div class="defect corrected">
+          <span class="tag">Defect A · corrected</span><h4>The columns shift</h4>
+          <div class="bd">
+            <p><code>W4Efsd 2</code> through <code>6</code> do not hold fixed fields. The scraper emits whatever chips a listing happened to have, so fields slide left when one is missing:</p>
+            <ul>
+              <li><em>Bhurani Real Estate</em> — address in <code>W4Efsd 3</code>.</li>
+              <li><em>Orian Estates</em> — address in <code>W4Efsd 6</code>.</li>
+              <li><em>Oraiyan Groups</em> — address in <code>W4Efsd 6</code>, and <code>W4Efsd 3</code> is a bare <code>·</code>.</li>
+            </ul>
+            <div class="amend">
+              <span class="lbl">What the data actually said</span>
+              <p>This draft claimed the phone shifts too, and placed it in <code>W4Efsd 6</code>. It does not. The phone sits in its own column, <code>UsdlK</code>, in all 100 rows — only the address, status and hours chips slide.</p>
+              <p>The shape-based rule below was written for a wrong belief about <em>which</em> field moves, and handles the real one anyway. That is the argument for classifying by shape rather than trusting any column map — including this corrected one.</p>
+            </div>
+            <p class="fix"><strong>Never map these by position.</strong> Scan all five columns and classify each cell by shape — first match wins, each cell consumed once: a bare dot or empty is discarded; anything that parses as a phone for the configured region (§6) is the phone; anything matching the open-status vocabulary from config is the status (<em>that list is language-dependent, so it lives in config, not code</em>); anything with a time-of-day pattern is the hours; whatever survives is the address, longest cell winning if two remain.</p>
+          </div>
+        </div>
+
+        <div class="defect corrected">
+          <span class="tag">Defect B · withdrawn</span><h4>Mojibake — not actually present</h4>
+          <div class="bd">
+            <p>This defect was written from <code>Â·</code> and <code>â¯</code> seen in a pasted copy of the CSV, with a fix that read: <em>“repair it with <code>s.encode('latin-1').decode('utf-8')</code>.”</em></p>
+            <div class="amend">
+              <span class="lbl">What the data actually said</span>
+              <p>The file on disk is <strong>clean UTF-8</strong>. The bytes are <code>C2 B7</code> — a correct <code>·</code> — and the double-encoded signature <code>C3 82 C2 B7</code> occurs <strong>zero</strong> times. The corruption was in how the paste rendered, not in the data.</p>
+              <p>This matters more than a footnote. Applying that repair unconditionally, as the original wording implied, would have <strong>corrupted the clean file</strong> — mangling <code>·</code> on every row.</p>
+            </div>
+            <p class="fix">The repair stays, strictly <strong>guarded</strong>: read as UTF-8 explicitly, and only transcode text that actually carries the signature. Real scrapes do arrive corrupted and it costs nothing to survive one — but the guard, not the repair, is the load-bearing part.</p>
+          </div>
+        </div>
+
+        <div class="defect">
+          <span class="tag">Defect C</span><h4>Ad links posing as websites</h4>
+          <div class="bd">
+            <p>Some rows carry a <code>google.com/aclk?…&amp;adurl</code> tracking URL where the website should be — <em>Prestige Greenmoor</em> and <em>Novel Business Park</em> both do.</p>
+            <p class="fix">Any URL whose host is <code>google.com</code>, <code>googleadservices.com</code> or <code>googleusercontent.com</code> is not a website. Drop it and leave the field blank rather than showing a lead a tracking link as their own domain.</p>
+          </div>
+        </div>
+
+        <div class="defect">
+          <span class="tag">Defect D</span><h4>Phones missing or unusable</h4>
+          <div class="bd">
+            <p>Some rows have no phone at all — <em>Value Venture</em>, <em>Victory Properties</em>. Others have a landline or a tollfree number: those exist, but WhatsApp will never work on them.</p>
+            <p class="fix">Handled in full by §6. The card must never render a WhatsApp link that cannot open a chat.</p>
+          </div>
+        </div>
+
+        <div class="defect corrected">
+          <span class="tag">Defect E · found while building</span><h4>Not every “review” is a review</h4>
+          <div class="bd">
+            <p><code>ah5Ghc</code> holds two unrelated things: a quoted customer review — <em>“Extremely reliable and professional.”</em> — and a bare Maps attribute chip: <em>On-site services</em>, <em>Online appointments</em>, <em>In-store shopping</em>.</p>
+            <div class="amend">
+              <span class="lbl">Why this one is worse than it looks</span>
+              <p><strong>28 of the 64 non-empty cells in the sample are not reviews.</strong> The card renders this field as an italic quote, so passing an attribute through makes the UI tell a caller that a business <em>said</em> “On-site services” — the app asserting something false about a real person's business, moments before someone rings them.</p>
+            </div>
+            <p class="fix">Only the quote mark separates the two. Text starting with <code>"</code> is a review and reaches the card; everything else is an attribute and is dropped. Attributes appear nowhere in §7.1, so dropping them loses nothing the card was going to show.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section id="s5">
+      <div class="h"><span class="n">§5</span><h2>The Excel sheet, source of truth</h2></div>
+      <p>One file, <code>leads.xlsx</code>. One sheet named <code>leads</code>. One row per lead. The header row is exactly this, in this order, and nothing is renamed or reordered downstream.</p>
+
+      <div class="tw">
+        <table>
+          <thead>
+            <tr><th></th><th>Column</th><th>Filled by</th><th>Notes</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="num">1</td><td class="key">id</td><td><span class="who">script</span></td><td class="note">Stable slug from the business name. Unicode-safe — an Arabic name must still yield a usable, stable id, transliterated where possible and hashed otherwise. Never changes: it is React's key and the merge key.</td></tr>
+            <tr><td class="num">2</td><td class="key">business_name</td><td><span class="who">script</span></td><td class="note">Verbatim, any script.</td></tr>
+            <tr><td class="num">3</td><td class="key">owner_name</td><td><span class="who human">human</span></td><td class="note">The owner's given name. Pre-filled only in the narrow case of §5.1 — usually blank.</td></tr>
+            <tr><td class="num">4</td><td class="key">whatsapp_number</td><td><span class="who">script</span> <span class="who human">human</span></td><td class="note">E.164 — <code>+917019438212</code>, <code>+14155552671</code>. See §6.</td></tr>
+            <tr><td class="num">5</td><td class="key">whatsapp_ok</td><td><span class="who">script</span></td><td class="note">TRUE / FALSE. Whether WhatsApp can actually work on this number.</td></tr>
+            <tr><td class="num">6</td><td class="key">phone_raw</td><td><span class="who">script</span></td><td class="note">The original string. Kept so a human can audit a bad parse.</td></tr>
+            <tr><td class="num">7</td><td class="key">phone_region</td><td><span class="who">script</span></td><td class="note">ISO code the number resolved to — IN, AE. Lets a human spot a wrong-region parse.</td></tr>
+            <tr><td class="num">8</td><td class="key">domain</td><td><span class="who">script</span></td><td class="note">Hostname only. No scheme, no www, no path. IDN domains in Unicode, not punycode. This is what the card shows.</td></tr>
+            <tr><td class="num">9</td><td class="key">website_url</td><td><span class="who">script</span></td><td class="note">Full URL for the link target. Blank when the source was an ad link.</td></tr>
+            <tr><td class="num">10</td><td class="key">category</td><td><span class="who">script</span></td><td class="note">Passthrough. Never interpreted.</td></tr>
+            <tr><td class="num">11</td><td class="key">address</td><td><span class="who">script</span></td><td class="note">Recovered per §4.1 A.</td></tr>
+            <tr><td class="num">12</td><td class="key">rating</td><td><span class="who">script</span></td><td class="note">Number, or blank.</td></tr>
+            <tr><td class="num">13</td><td class="key">review_count</td><td><span class="who">script</span></td><td class="note">Integer. (7,648) becomes 7648 — and so does (7.648) in a German scrape.</td></tr>
+            <tr><td class="num">14</td><td class="key">review_snippet</td><td><span class="who">script</span></td><td class="note">Quotes stripped, single line.</td></tr>
+            <tr><td class="num">15</td><td class="key">maps_url</td><td><span class="who">script</span></td><td class="note">Straight from the scrape.</td></tr>
+            <tr><td class="num">16</td><td class="key">instagram_handle</td><td><span class="who human">human</span></td><td class="note">Reserved for the Instagram pass. Blank in v1.</td></tr>
+            <tr><td class="num">17</td><td class="key">notes</td><td><span class="who human">human</span></td><td class="note">Free text. Never rendered on the card.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="directive">
+        <p class="lede">The script never overwrites a non-empty human column.</p>
+        <p>Re-running the cleaner on new scrape data merges on <code>id</code>. It does not clobber. This one is non-negotiable — somebody's manual work is in those cells, and losing it once destroys trust in the whole pipeline.</p>
+      </div>
+
+      <h3>§5.1 &nbsp;Why owner_name is almost always blank</h3>
+      <p>Personal-name detection does not generalise across cultures, so we barely attempt it. The script pre-fills only when config supplies a <code>person_name_hints</code> rule for the active region <em>and</em> the business name matches it confidently — <code>K. Bagegowda</code> becoming <code>Bagegowda</code>. The default config is empty: no pre-fill at all, blank for every row.</p>
+      <p>The card simply omits the name line when it's blank. <strong>When unsure, leave it blank.</strong> A wrong first name on a sales call is worse than no first name, and a Western first/last-name assumption is actively wrong across much of the world.</p>
+    </section>
+
+    <!-- 6 -->
+    <section id="s6">
+      <div class="h"><span class="n">§6</span><h2>Phone &amp; WhatsApp, international by construction</h2></div>
+      <p>The scrape gives one phone per business, and <strong>that number is the WhatsApp number</strong> — we do not source it separately.</p>
+
+      <div class="directive">
+        <p class="lede">Do not hand-roll this. Use Google's libphonenumber.</p>
+        <p><code>phonenumbers</code> in Python, <code>libphonenumber-js</code> in JS. It already encodes every country's numbering plan, and it is the single reason this tool works outside one country.</p>
+      </div>
+
+      <p>Parsing runs in four steps. Repair mojibake and strip formatting characters. Parse with <code>default_region</code> from config — the country the scrape came from — letting any number already in international form (<code>+971…</code>) override that default. Reject anything the library calls invalid for its region. Store the result as E.164 in <code>whatsapp_number</code> and the resolved region in <code>phone_region</code>.</p>
+
+      <p><code>whatsapp_ok</code> is TRUE only when the number is valid <strong>and</strong> its libphonenumber type is <code>MOBILE</code> or <code>FIXED_LINE_OR_MOBILE</code>. It is FALSE for <code>FIXED_LINE</code>, <code>TOLL_FREE</code>, <code>PREMIUM_RATE</code>, <code>VOIP</code>, <code>UNKNOWN</code>, or an absent number.</p>
+
+      <p><code>FIXED_LINE_OR_MOBILE</code> counts as OK because several countries — the US notably — genuinely cannot distinguish the two from the number alone. Defaulting those to FALSE would blank out most of a US scrape.</p>
+
+      <div class="banned">
+        <span class="lbl">Superseded</span>
+        <p>An earlier draft said “an Indian mobile starts with 6, 7, 8 or 9.” That is correct for India and wrong everywhere else — precisely the class of assumption §2 exists to ban. libphonenumber gives the same verdict for India <em>and</em> for the other 200 countries.</p>
+      </div>
+
+      <h3>What the card does with the verdict</h3>
+      <div class="verdict">
+        <div class="vcard ok">
+          <div class="state">whatsapp_ok — true</div>
+          <div class="digits">+91 70194 38212</div>
+          <p>The number is the big tappable element. Opens <code>wa.me</code> with the E.164 digits, no plus.</p>
+        </div>
+        <div class="vcard no">
+          <div class="state">whatsapp_ok — false</div>
+          <div class="digits">+91 80 2244 5570</div>
+          <p>Still shown big, but as a <code>tel:</code> link with a quiet “call only” label. Never a dead <code>wa.me</code> link.</p>
+        </div>
+        <div class="vcard none">
+          <div class="state">no number</div>
+          <div class="digits">—</div>
+          <p>The card says so plainly and stays in the deck. It's a lead that needs a phone found.</p>
+        </div>
+      </div>
+
+      <p>Display uses libphonenumber's <code>INTERNATIONAL</code> format, so an Indian number reads <code>+91 70194 38212</code> and a US one reads <code>+1 415-555-2671</code> — each grouped the way its own country groups it. The stored value stays E.164.</p>
+    </section>
+
+    <!-- 7 -->
+    <section id="s7">
+      <div class="h"><span class="n">§7</span><h2>The web app</h2></div>
+      <p>Vite and React, browser-only. The cleaned Excel becomes <code>leads.json</code> at build time and is imported. No backend, no fetch, no upload UI.</p>
+
+      <h3>§7.1 &nbsp;What one card shows</h3>
+      <p>In visual priority order, biggest first:</p>
+      <ol>
+        <li><strong>WhatsApp number</strong> — the largest thing on the card. Tap to open WhatsApp.</li>
+        <li><strong>Domain</strong> — second largest. Tap to open the site in a new tab. No website means the line is omitted entirely, not shown empty.</li>
+        <li><strong>Business name.</strong></li>
+        <li><strong>Owner name</strong> — only when non-empty. Never a placeholder.</li>
+        <li><strong>Supporting line</strong> — category, rating, review count.</li>
+        <li><strong>Address</strong>, small, two lines maximum, ellipsised.</li>
+        <li><strong>Review snippet</strong>, small and italic, one line. Omitted when blank.</li>
+        <li><strong>Maps link</strong>, small, in the corner.</li>
+      </ol>
+      <p>Nothing on the card is a raw dump. When a field is blank its line disappears — the layout must not leave a hole or print “N/A”.</p>
+
+      <h3>§7.2 &nbsp;How the slider behaves</h3>
+      <ul>
+        <li>One card centred at a time, with left and right arrow buttons flanking it, and a <code>12 / 50</code> position indicator — where the number is an input you can type into to jump. <em>Added during the build: once the deck is unbounded, arrows alone stop being navigation. Nobody reaches lead 3,200 of 5,000 by pressing → three thousand times.</em></li>
+        <li>Arrow keys move. The arrows are real buttons and are focusable.</li>
+        <li>Swipe left and right on touch.</li>
+        <li><strong>The deck does not wrap.</strong> At card 1 the left arrow is disabled; at the last card the right arrow is. Wrapping makes people lose their place in a call list.</li>
+        <li>Order is scrape order, unchanged. No sorting, no grouping, no filtering (§2).</li>
+      </ul>
+
+      <h3>§7.3 &nbsp;Design</h3>
+      <p>The bar: this should look like a product someone pays for, not a scraper's output with CSS on it. Premium here comes from restraint and craft — one confident type scale, real spacing discipline, motion that feels physical. Not from gradients, glass and glow. Every effect has to earn its place; if it reads as decoration, it's cut.</p>
+      <p><strong>Canvas.</strong> Near-black at <code>#0B0B0F</code>, not pure black — pure black kills depth and makes shadows impossible. A single card floats centred on it, with one very soft, very large radial wash behind it, barely perceptible, so the card sits <em>in</em> a space rather than on a flat void. No pattern, no noise texture, no mesh gradient.</p>
+      <p><strong>The card.</strong> A lifted surface at <code>#15151C</code>, 20px radius, a 1px hairline border at roughly 8% white. The shadow is layered — a tight dark one for contact plus a wide diffuse one for lift — never a single blurry drop shadow. Height is fixed across all cards so the deck doesn't jump as content varies; the layout absorbs missing fields by distributing space, not by resizing.</p>
+      <p><strong>Type.</strong> One family, two roles, and the WhatsApp number set in <strong>tabular figures</strong> — digits must not jitter as cards change, and that is the single most noticeable cheap-versus-premium tell in a number-led UI. The scale is deliberately extreme: the number huge and tight, the domain clearly second, everything below dropping to small at 60–70% opacity. Three levels of hierarchy, no more. Uppercase micro-labels stay on the supporting line only — never on content, and never on the business name, since uppercasing mangles non-Latin scripts.</p>
+      <p><strong>Colour.</strong> Neutral greys for the canvas, white at varying opacity for content, and exactly <strong>one</strong> accent: WhatsApp green <code>#25D366</code>, on the WhatsApp affordance and nowhere else. That restraint is what makes it read as <em>the</em> action. Rating stars are a muted amber, deliberately low-key so they never compete. No second accent, and no category colour-coding — there is no category list to colour (§2).</p>
+      <p><strong>Motion.</strong> Card transitions use a spring, not a linear ease: the outgoing card slides and fades, the incoming one arrives with a slight overshoot that settles. 250–300ms. Arrow buttons get a real pressed state. Swipe follows the gesture — the card tracks the finger 1:1 and releases with velocity rather than waiting for touch-end to animate. All of it respects <code>prefers-reduced-motion</code>, where transitions become instant cross-fades.</p>
+      <p><strong>States, not error screens.</strong> A FALSE <code>whatsapp_ok</code> renders the number in white instead of green with a small “call only” micro-label. Muted, factual, no red, no warning icon — it is a property of the lead, not a failure. Nothing ever renders “N/A”, “null”, “undefined”, or an empty box.</p>
+      <p><strong>Touch and focus.</strong> Every interactive target is 44px or larger. Focus rings are visible and styled, never <code>outline: none</code>; arrows and links are keyboard-reachable in a sane order.</p>
+      <p><strong>Responsive.</strong> On desktop the card is centred with arrows flanking it and room to breathe. On a phone it goes near-full-width with arrows below, thumb-reachable, and swipe becomes primary.</p>
+
+      <div class="banned">
+        <span class="lbl">Explicitly banned</span>
+        <p>Frosted glass and backdrop-blur panels, neon glows, animated gradient backgrounds, more than one accent colour, drop shadows on text, icon fonts, and any transition longer than 400ms. These read as 2021 template, not premium.</p>
+      </div>
+
+      <h3>§7.4 &nbsp;The app will be handed non-English data</h3>
+      <p>This follows directly from §2, and each of these is a real bug waiting to happen:</p>
+      <ul>
+        <li><strong>The font stack must cover non-Latin scripts</strong> — Inter or system UI first, with fallbacks that render Arabic, CJK, Devanagari, Cyrillic and Thai. A tofu box in a business name is a bug, not a data issue.</li>
+        <li><strong>Right-to-left.</strong> When a business name or address is detected as an RTL script, that element gets <code>dir="rtl"</code>. The chrome stays LTR — arrows keep meaning “previous and next in the deck” and do not flip. Only text direction changes.</li>
+        <li><strong>Long names must not break the card.</strong> German compounds and long transliterations are normal. Names wrap to two lines maximum then ellipsise, and card height stays fixed regardless.</li>
+        <li><strong>Numbers are locale-formatted</strong> for display — 7,648 or 7.648 — while the stored value stays a plain integer.</li>
+        <li><strong>The phone number is always LTR</strong>, even inside an RTL card. A bidirectional-isolation wrapper stops the <code>+</code> jumping to the wrong end. This is a classic RTL bug and worth getting right the first time.</li>
+      </ul>
+    </section>
+
+    <!-- 8 -->
+    <section id="s8">
+      <div class="h"><span class="n">§8</span><h2>Pipeline</h2></div>
+
+      <div class="flow">
+<pre>  raw scrape CSV
+        │
+        ▼
+  <span class="em">clean.py</span>  ──▶  leads.xlsx  ──▶  <span class="hu">human edits owner_name, fixes numbers</span>
+                                      │
+                                      ▼
+                                <span class="em">build.py</span>  ──▶  app/public/leads/  ──▶  React web app
+                                                   meta.json
+                                                   0000.json, 0001.json, …</pre>
+      </div>
+
+      <p><strong>clean.py</strong> parses the raw CSV per §4.1 and writes or merges <code>leads.xlsx</code> per §5. It is re-runnable and merges on <code>id</code>. It prints a summary: rows in, rows written, how many came out <code>whatsapp_ok = FALSE</code>, how many lack a domain, and how many resolved to a region other than <code>default_region</code> — a spike in that last number means the region config is wrong, and that is worth knowing before a hundred cards go out with mangled numbers.</p>
+      <p><strong>build.py</strong> reads <code>leads.xlsx</code> and emits the shards above. It fails loudly on a malformed sheet rather than shipping a broken card: a missing column, a blank or duplicate <code>id</code>, or a <code>wa.me</code> link on a number flagged unusable all stop the build.</p>
+      <p>The two steps stay separate on purpose. The human edit happens <em>between</em> them, and <code>clean.py</code> must never run as a side effect of a build.</p>
+
+      <h3>§8.2 &nbsp;The deck is sharded, and its size is unbounded</h3>
+      <div class="amend">
+        <span class="lbl">Revised during the build — “infinite leads, not 100”</span>
+        <p>A single <code>leads.json</code> imported into the bundle would tie start-up time, memory and rebuild time to the size of the scrape. Instead <code>build.py</code> writes fixed-size shards of 250 leads that the app fetches on demand, and the data stays out of the JS bundle entirely — so adding leads needs no rebuild at all.</p>
+      </div>
+      <p>Measured against a synthetic 20,000-lead deck, which is 12.7 MB of data in 80 shards:</p>
+      <div class="metrics">
+        <div class="metric"><div class="v">333 ms</div><div class="k">to the first card</div></div>
+        <div class="metric"><div class="v">158 KB</div><div class="k">fetched to get there, of 12.7 MB</div></div>
+        <div class="metric"><div class="v">43 ms</div><div class="k">jump from card 1 to card 20,000</div></div>
+        <div class="metric"><div class="v">1</div><div class="k">card in the DOM, at any deck size</div></div>
+      </div>
+      <p>The cost of a card turn does not scale with the deck. <code>pipeline/scale_test.py</code> re-runs this measurement on demand rather than leaving it as a claim.</p>
+
+      <h3>§8.1 &nbsp;config.yaml</h3>
+      <p>Everything region- or scrape-specific lives here. Adding a country or a niche must not touch source code (§2).</p>
+
+<pre class="code">default_region: IN          <span class="c"># ISO 3166-1 alpha-2. The country the scrape came from.</span>
+scrape_language: en         <span class="c"># The UI language Maps was scraped in.</span>
+
+<span class="c"># Language-dependent vocabulary used to classify the shifting W4Efsd columns (§4.1 A).
+# Scraped Maps in another language? Add that language's terms here — not in the code.</span>
+open_status_terms:
+  en: ["Open", "Closed", "Open 24 hours", "Opens soon", "Open now", "Temporarily closed"]
+
+<span class="c"># Hosts that are never a real website (§4.1 C).</span>
+ad_link_hosts: ["google.com", "googleadservices.com", "googleusercontent.com"]
+
+<span class="c"># Optional, per-region, off by default (§5.1). Empty means never pre-fill owner_name.</span>
+person_name_hints: {}</pre>
+    </section>
+
+    <!-- 9 -->
+    <section id="s9">
+      <div class="h"><span class="n">§9</span><h2>Acceptance</h2></div>
+
+      <div class="acc-group"><span>Data — against the 100-row sample</span></div>
+      <ul class="checks">
+        <li><span class="id">01</span><span><code>clean.py</code> produces <code>leads.xlsx</code> with the exact 17 columns of §5, in order.</span></li>
+        <li><span class="id">02</span><span>Address and phone are correct for all three shift cases in §4.1 A — Bhurani, Orian Estates, Oraiyan Groups.</span></li>
+        <li><span class="id">03</span><span>No cell in the output contains <code>Â</code>, <code>â</code> or <code>¯</code>.</span></li>
+        <li><span class="id">04</span><span>Prestige Greenmoor and Novel Business Park have blank <code>domain</code> and <code>website_url</code>. The ad link is gone.</span></li>
+        <li><span class="id">05</span><span>Raj Diamonds (080 2244 5570) is FALSE as a fixed line. Aadhar Housing (1800 268 4040) is FALSE as tollfree. Top Real estate agency (070194 38212) is <code>+917019438212</code>, TRUE.</span></li>
+        <li><span class="id">06</span><span>Oraiyan Groups gives <code>review_count = 7648</code> as an integer.</span></li>
+        <li><span class="id">07</span><span>Editing <code>owner_name</code> in the Excel and re-running <code>clean.py</code> does not wipe it.</span></li>
+        <li><span class="id">08</span><span>All 100 rows produce cards — jewellery stores, the lawyer and the coworking spaces included. Nothing is filtered out.</span></li>
+        <li><span class="id">08c</span><span><code>review_snippet</code> holds only quoted reviews. The 28 attribute chips are dropped, and no card renders one as a quote (§4.1 E).</span></li>
+      </ul>
+
+      <div class="acc-group"><span>Generality — the §2 tests</span><span class="hint">these are the ones that matter</span></div>
+      <ul class="checks">
+        <li class="hot"><span class="id">09</span><span>Grep the source for <code>+91</code>, <code>India</code>, <code>IN</code>, <code>Real estate</code>, or any category string — <strong>zero hits outside <code>config.yaml</code> and test fixtures.</strong></span></li>
+        <li class="hot"><span class="id">10</span><span>A US number, (415) 555-2671 with <code>default_region: US</code>, gives <code>+14155552671</code>, TRUE, displayed <code>+1 415-555-2671</code>.</span></li>
+        <li class="hot"><span class="id">11</span><span>A UK landline, 020 7946 0958 with <code>default_region: GB</code>, gives FALSE.</span></li>
+        <li class="hot"><span class="id">12</span><span>A UAE mobile, 050 123 4567 with <code>default_region: AE</code>, gives <code>+971501234567</code>, TRUE, grouped the UAE way.</span></li>
+        <li class="hot"><span class="id">13</span><span>Changing <code>default_region</code> in config and re-running requires no code edit and parses that country's numbers correctly.</span></li>
+        <li class="hot"><span class="id">14</span><span>A row with an Arabic business name renders readably, right-to-left, with no tofu — and its phone still reads <code>+971…</code> left-to-right.</span></li>
+        <li class="hot"><span class="id">15</span><span>A row whose category is “Taco restaurant” renders identically in structure to a real-estate row. Nothing branches on category.</span></li>
+      </ul>
+
+      <div class="acc-group"><span>Interface</span></div>
+      <ul class="checks">
+        <li><span class="id">16</span><span>The app renders one card per row, arrows move through them, and <code>1 / N</code> is accurate.</span></li>
+        <li><span class="id">17</span><span>A card with no website shows no domain line and no empty gap.</span></li>
+        <li><span class="id">18</span><span>Clicking a TRUE number opens <code>wa.me/…</code> with the right number.</span></li>
+        <li><span class="id">19</span><span>Arrows are disabled at the two ends, not wrapping.</span></li>
+        <li><span class="id">20</span><span>Card height is identical across all cards — no layout jump, including on rows with no website, no snippet and no owner name.</span></li>
+        <li><span class="id">21</span><span>Digits do not shift horizontally between cards.</span></li>
+        <li><span class="id">22</span><span>Green appears only on the WhatsApp affordance, nowhere else.</span></li>
+        <li><span class="id">23</span><span>Under <code>prefers-reduced-motion: reduce</code>, no card slides. Transitions are instant.</span></li>
+        <li><span class="id">20b</span><span>No card clips its own content at that fixed height. Overflow is hidden, so shrinking the card to kill dead space would otherwise fail silently.</span></li>
+        <li><span class="id">24</span><span>Every interactive element is keyboard-reachable with a visible focus ring.</span></li>
+      </ul>
+
+      <div class="acc-group"><span>Scale</span><span class="hint">added — the deck is unbounded</span></div>
+      <ul class="checks">
+        <li class="hot"><span class="id">25</span><span>A 20,000-lead deck opens in under a second, fetches only the shard it needs, keeps exactly one card in the DOM, and jumps end-to-end in well under a second.</span></li>
+        <li class="hot"><span class="id">26</span><span><code>build.py</code> shards any deck size, and adding leads needs no rebuild.</span></li>
+      </ul>
+
+      <div class="amend" style="margin-top: 26px">
+        <span class="lbl">How these were checked</span>
+        <p>Every criterion has a test, and none of them trust the eye: <code>verify_data.py</code>, <code>verify_generality.py</code>, <code>verify_ui.mjs</code> (driven in real Chromium, against both the dev server and the production build), and <code>scale_test.py</code>.</p>
+        <p>Criterion 09 greps the source and carries a <strong>canary</strong> — a file that really does hardcode <code>"IN"</code> and <code>+91</code> — proving the scanner still bites. A green check that cannot go red is worth nothing. It caught two false positives of its own along the way: prose in a docstring and in a JSX comment. The scanner was taught to read comments rather than the comments reworded to slip past it.</p>
+      </div>
+    </section>
+
+    <!-- 10 -->
+    <section id="s10">
+      <div class="h"><span class="n">§10</span><h2>Open questions</h2></div>
+      <div class="oq">
+        <div class="q">
+          <h4>The Instagram pass</h4>
+          <p>What fields does the Instagram scrape actually give, and does it merge on <code>instagram_handle</code> or arrive as a fresh raw file?</p>
+          <span class="lean">Deferred to v2 — the column is reserved</span>
+        </div>
+        <div class="q">
+          <h4>Scrapes that span countries</h4>
+          <p>v1 assumes one <code>default_region</code> per run, which holds for a single Maps search. A future scrape covering several countries in one file would need a per-row region hint.</p>
+          <span class="lean">Not built now — phone_region is the seam</span>
+        </div>
+        <div class="q">
+          <h4>One sheet or one per niche</h4>
+          <p>Is <code>leads.xlsx</code> overwritten each run, or does each scrape get its own file — <code>leads-dentists-berlin.xlsx</code>?</p>
+          <span class="lean">Leaning per-file: merge-on-id only makes sense within one niche and region</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>Lead Card Slider — PRD</span>
+    <span>Draft · nothing built yet · awaiting go-ahead</span>
+  </footer>
+
+</div>

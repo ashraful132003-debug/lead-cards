@@ -1,0 +1,58 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install
+        run: |
+          pip install pandas openpyxl phonenumbers pyyaml
+          python pipeline/emit_config.py
+          cd app && npm ci && npx playwright install --with-deps chromium
+
+      - name: Clean the sample scrape
+        run: python pipeline/clean.py --csv "data/google (8).csv" --out leads.xlsx
+
+      - name: Data criteria
+        run: python pipeline/verify_data.py
+
+      # The one that matters: proves this is not secretly an India-and-real-estate
+      # tool. Adding a country must never mean editing source.
+      - name: Generality criteria
+        run: python pipeline/verify_generality.py
+
+      - name: Browser cleaner == pipeline cleaner
+        working-directory: app
+        run: node verify_parity.mjs "../data/google (8).csv" ../leads.xlsx IN
+
+      - name: Start the app
+        working-directory: app
+        run: npm run dev &
+
+      - name: Wait for the app
+        run: npx wait-on http://localhost:5173 --timeout 60000
+
+      - name: Upload flow
+        working-directory: app
+        run: node verify_upload.mjs
+
+      - name: Interface criteria
+        working-directory: app
+        run: node verify_ui.mjs

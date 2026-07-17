@@ -1,0 +1,65 @@
+# Lead Card Slider — all region- and scrape-specific knowledge lives here.
+#
+# PRD §2: adding a country or a niche must never require touching source code.
+# If you find yourself wanting to edit a .py file to support a new market,
+# something belongs in this file instead.
+
+# ISO 3166-1 alpha-2. The country the scrape came from. Numbers already in
+# international form (+971...) override this per-row.
+default_region: IN
+
+# The UI language Google Maps was scraped in. Selects the vocabulary below.
+scrape_language: en
+
+# Language-dependent vocabulary used to classify the shifting W4Efsd columns
+# (PRD §4.1 A). Scraped Maps in another language? Add that language's terms
+# here — not in the code.
+open_status_terms:
+  en:
+    - "Open"
+    - "Closed"
+    - "Open now"
+    - "Open 24 hours"
+    - "Opens soon"
+    - "Closes soon"
+    - "Temporarily closed"
+    - "Permanently closed"
+  de:
+    - "Geöffnet"
+    - "Geschlossen"
+    - "Öffnet bald"
+    - "Durchgehend geöffnet"
+  es:
+    - "Abierto"
+    - "Cerrado"
+    - "Abre pronto"
+    - "Abierto 24 horas"
+
+# Words that mark an opening-hours cell rather than an address (PRD §4.1 A).
+hours_terms:
+  en: ["Closes", "Opens"]
+  de: ["Schließt", "Öffnet"]
+  es: ["Cierra", "Abre"]
+
+# Hosts that are never a real website — Google's own ad/tracking/CDN links
+# masquerading in the website column (PRD §4.1 C).
+ad_link_hosts:
+  - "google.com"
+  - "www.google.com"
+  - "googleadservices.com"
+  - "www.googleadservices.com"
+  - "googleusercontent.com"
+  - "ssl.gstatic.com"
+
+# Separator glyphs Maps emits as standalone cells. Discarded on sight.
+separator_glyphs: ["·", "•", "-", "–", "—"]
+
+# Optional owner-name pre-fill (PRD §5.1). Empty means never pre-fill —
+# that is the default, and it is the right default for most of the world.
+# Personal-name detection does not generalise across cultures.
+person_name_hints: {}
+  # Example, only if you know the market:
+  # IN:
+  #   company_suffixes: ["Pvt Ltd", "Group", "Associates", "Realty", "Estates",
+  #                      "Builders", "Developers", "Ventures", "Enterprises"]
+  #   max_tokens: 3

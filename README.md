@@ -1,0 +1,162 @@
+# Lead Card Slider
+
+Turns a hand-made Google Maps scrape into a deck of calling cards. One lead per
+card, WhatsApp number front and centre, arrows to move through the deck.
+
+Works for **any niche, in any country**. Real estate in Jayanagar is only the
+sample data — see [PRD.md](PRD.md) §2.
+
+---
+
+## Run it
+
+```bash
+cd app && npm install && npm run dev        # http://localhost:5173
+```
+
+**Drop your scrape CSV on the page.** Pick the country it came from, drop the
+file, get cards. The file is read in your browser and never uploaded anywhere.
+No Python needed for this path.
+
+That is the whole workflow for "I scraped something, show me the cards."
+
+## The Excel loop (optional)
+
+Use this when you want to fill in `owner_name`, fix a number by hand, or keep a
+sheet as the record. Two routes to the same file:
+
+**From the browser** — after dropping a scrape, hit **Download cleaned .xlsx**.
+
+**From the pipeline** —
+
+```bash
+pip install pandas openpyxl phonenumbers pyyaml
+
+python pipeline/clean.py --csv "data/google (8).csv"   # raw CSV -> leads.xlsx
+#            ... open leads.xlsx, fill owner_name, fix any bad numbers ...
+python pipeline/build.py                               # leads.xlsx -> app/public/leads/
+```
+
+Once `build.py` has run, the app opens straight on that deck instead of the drop
+zone. Re-running `clean.py` **merges on `id`** and never overwrites `owner_name`,
+`instagram_handle`, `notes`, or a number you fixed by hand.
+
+`clean.py` and `build.py` are deliberately separate: the human edit happens
+between them, so a build can never quietly re-clean over your work.
+
+> **Two cleaners, one set of rules.** The browser and the pipeline each
+> implement the same cleaning. That is a liability, so `app/verify_parity.mjs`
+> checks them field-for-field on the same CSV and fails if they ever disagree.
+> Both read their vocabulary from `config.yaml` (projected to `config.json` by
+> `pipeline/emit_config.py`) rather than each keeping their own copy.
+
+## Deploy it
+
+The app is a static site — no backend, no database.
+
+```bash
+cd app && npm run build     # -> app/dist/  (~600 KB, drop it on any host)
+```
+
+`dist/` works from a domain root *and* from a subpath (`user.github.io/lead-cards/`)
+without a rebuild. Netlify, Vercel, GitHub Pages, S3, or any static server.
+
+New leads don't need a rebuild — the data lives in `dist/leads/`, not in the JS
+bundle. Re-run the pipeline and copy the shards across.
+
+## A different country or niche
+
+**In the browser:** just pick the country in the drop-zone picker. That's it.
+
+**In the pipeline:** edit `config.yaml`, never the source.
+
+```yaml
+default_region: US        # the country the scrape came from (ISO 3166-1 alpha-2)
+scrape_language: en       # the language Maps was scraped in
+```
+
+Phones are parsed with Google's libphonenumber, so the country is all a US,
+German or Emirati scrape needs. Nothing in the code knows what a "Real estate
+agency" is — category is a passthrough string, and every scraped row becomes a
+card regardless of what it sells.
+
+Scraped Maps in another language? Add that language's `open_status_terms` and
+`hours_terms` to `config.yaml` — those words are how the cleaner tells an
+opening-hours chip from an address. Then run `python pipeline/emit_config.py`
+so the browser picks them up too.
+
+`data/demo-zahnarzt-berlin.csv` is a five-row German dentist scrape kept as
+proof: same code, only the country changes.
+
+## Check it
+
+Every claim in the PRD has a test. None of them trust the eye.
+
+```bash
+python pipeline/verify_data.py            # §9.1-8    the sample, defect by defect
+python pipeline/verify_generality.py      # §9.7,9-15 the "not an India tool" tests
+python pipeline/scale_test.py --n 20000   # proves the deck cost is constant
+
+cd app
+node verify_ui.mjs        # §9.16-24  the slider, driven in real Chromium
+node verify_upload.mjs    # the drop zone, driven the way a person uses it
+node verify_parity.mjs    # the browser cleaner == the pipeline cleaner
+```
+
+`verify_generality.py` greps the source for `+91`, `India`, `"IN"` and niche
+strings, and carries a canary that proves the scanner still bites — a check
+that cannot go red is worth nothing.
+
+Measured on the 20,000-lead scale test: first card in **333 ms**, **158 KB**
+fetched out of 12.7 MB of data, jump from card 1 to card 20,000 in **43 ms**,
+exactly **1** card in the DOM.
+
+## Layout
+
+```
+config.yaml              every region- and language-specific decision
+data/                    raw scrape CSVs
+leads.xlsx               the sheet a human edits (only if you use the Excel loop)
+pipeline/
+  clean.py               CSV -> leads.xlsx   (shift-safe, libphonenumber, merge-on-id)
+  build.py               leads.xlsx -> sharded JSON
+  emit_config.py         config.yaml -> app/public/config.json
+  scale_test.py          builds a huge synthetic deck and measures it
+  verify_*.py            the PRD's acceptance criteria
+app/
+  src/Upload.jsx         the drop zone + country picker
+  src/lib/clean.js       the browser cleaner — same rules as clean.py
+  src/lib/export.js      cleaned leads -> .xlsx, in the §5 schema
+  src/deck.js            fetches one shard at a time
+  src/Card.jsx           one lead
+  src/App.jsx            the slider
+  public/config.json     generated from config.yaml
+  public/leads/          generated — meta.json + NNNN.json shards
+```
+
+## Things worth knowing
+
+**The scrape shifts its own columns.** `W4Efsd 2`–`6` hold whatever chips a
+listing had, so an address sits in column 3 for one lead and column 6 for the
+next. `clean.py` classifies cells by shape, never by position. Reading them by
+index prints "· Closes 7 pm" where an address belongs.
+
+**Not every "review" is a review.** The `ah5Ghc` column mixes real customer
+quotes with Maps attribute chips — 28 of the 64 non-empty cells in the sample
+are "On-site services" and friends. Only quoted text reaches the card; an
+attribute rendered as an italic quote would tell a caller a shop *said*
+"On-site services".
+
+**Not every number can take a WhatsApp message.** Landlines and tollfree numbers
+are real numbers that WhatsApp will never reach. Those cards show `tel:` and say
+"call only" — never a dead `wa.me` link.
+
+**Re-running `clean.py` will not eat your edits.** It merges on `id` and never
+overwrites `owner_name`, `instagram_handle`, `notes`, or a number you fixed by
+hand. A hand-edited number that no longer parses is reported, not silently used.
+
+**`libphonenumber-js` needs the `/max` metadata.** The default build ships "min"
+metadata with no number-type data, so `getType()` returns `undefined`, every
+number reads as not-a-mobile, and every card silently renders "call only" with
+no WhatsApp link at all. `verify_parity.mjs` caught this; the import in
+`src/lib/clean.js` must stay `libphonenumber-js/max`.
