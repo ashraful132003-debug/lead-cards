@@ -15,14 +15,22 @@
 
   /* The only accent on the page. It marks the action and nothing else. */
   --wa: #25d366;
+  --wa-ink: #04240f;
   /* Deliberately low-key: a rating must never compete with the number. */
   --star: #c39a4e;
+
+  /* Log-status tones. Every one is kept clear of the WhatsApp green so the
+     accent still means one thing — the number verify_ui 22 guards. */
+  --tone-sent: #8b7cff;
+  --tone-called: #d9a441;
+  --tone-replied: #57a6ff;
+  --tone-ignored: #7c7c88;
 
   /* Sized to the fullest lead plus a little air, not to a round number: the
      deck's tallest content is a two-line name, a number, a domain, a two-line
      address and a snippet. At 560px the slack read as an unfinished card
      rather than as breathing room; verify_ui 20b holds the floor. */
-  --card-h: 430px;
+  --card-h: 508px;
   --card-w: 520px;
   --radius: 20px;
 
@@ -169,19 +177,51 @@ body::before {
 /* ------------------------------------------------------------------- card */
 
 .card {
+  position: relative;
   height: 100%;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--lift);
-  padding: 34px 34px 30px;
+  padding: 30px 32px 26px;
   display: flex;
   flex-direction: column;
   /* Height is fixed and the hero absorbs the slack, so a lead with no website,
      no snippet and no owner name still fills the same card. Nothing jumps. */
-  gap: 20px;
+  gap: 18px;
   overflow: hidden;
   user-select: none;
+}
+
+/* Sits in the corner, out of the reading flow, so its presence or absence never
+   shifts a single line of the card. Coloured by log status, never green. */
+.card-badge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 42%, transparent);
+}
+
+.tone-sent {
+  --tone: var(--tone-sent);
+}
+.tone-called {
+  --tone: var(--tone-called);
+}
+.tone-replied {
+  --tone: var(--tone-replied);
+}
+.tone-ignored {
+  --tone: var(--tone-ignored);
 }
 
 .card.skeleton {
@@ -334,6 +374,145 @@ body::before {
   border-color: var(--ink-3);
 }
 
+/* actions ---------------------------------------------------------------- */
+
+/* One fixed-height row, always present, whichever contact state the lead is in
+   — so a WhatsApp lead, a call-only lead and a numberless lead stay the same
+   height (verify_ui 20). */
+.card-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  height: 48px;
+  flex: none;
+}
+
+.act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease,
+    transform 0.1s ease;
+}
+
+.act:active {
+  transform: scale(0.97);
+}
+
+/* The explicit WhatsApp action. Green lives here and on the number — the two
+   WhatsApp affordances — and nowhere else on the card. */
+.act-wa {
+  flex: 1;
+  background: var(--wa);
+  border-color: var(--wa);
+  color: var(--wa-ink);
+}
+
+.act-wa:hover {
+  background: #2ee075;
+  border-color: #2ee075;
+}
+
+.act-wa svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+.act-call {
+  color: var(--ink-2);
+}
+
+.act-call:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+  background: #1c1c24;
+}
+
+/* call-only and no-number leads: the one contact affordance stretches to fill. */
+.act-call.solo {
+  flex: 1;
+}
+
+.act-empty {
+  flex: 1;
+  cursor: default;
+  color: var(--ink-4);
+  font-weight: 500;
+  border-style: dashed;
+}
+
+.act-log {
+  margin-left: auto;
+  min-width: 64px;
+  color: var(--ink-3);
+}
+
+.act-log:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+  background: #1c1c24;
+}
+
+.act-log.logged {
+  color: var(--tone);
+  border-color: color-mix(in srgb, var(--tone) 46%, transparent);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+
+/* The inline status picker — same footprint as the row it replaces. */
+.card-actions.logging {
+  gap: 7px;
+}
+
+.log-opt {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 6px;
+  border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.log-opt:hover,
+.log-opt.on {
+  color: var(--tone, var(--ink));
+  border-color: color-mix(in srgb, var(--tone, var(--ink-3)) 55%, transparent);
+  background: color-mix(in srgb, var(--tone, #ffffff) 13%, transparent);
+}
+
+.log-cancel {
+  flex: 0 0 44px;
+  color: var(--ink-3);
+}
+
+.log-cancel:hover {
+  color: var(--ink);
+  background: #1c1c24;
+  border-color: var(--line-strong);
+}
+
 /* foot ------------------------------------------------------------------- */
 
 .card-foot {
@@ -363,24 +542,39 @@ body::before {
   text-overflow: ellipsis;
 }
 
-.maps {
+.notes {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The small links row — Maps, Instagram. Negative margin so the 44px tap
+   targets keep a thumb-sized hit area without costing vertical rhythm. */
+.foot-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: -12px 0 -10px;
+}
+
+.flink {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ink-3);
   text-decoration: none;
-  align-self: flex-start;
-  transition: color 0.14s ease;
-  /* The label stays small; the tap target does not. Pulled back by the same
-     amount it grows, so a thumb-sized hit area costs no vertical rhythm. */
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  margin: -14px 0;
+  transition: color 0.14s ease;
 }
 
-.maps:hover {
+.flink:hover {
   color: var(--ink-2);
 }
 
@@ -425,6 +619,15 @@ body::before {
 
 .counter .of,
 .counter .total {
+  color: var(--ink-4);
+}
+
+.progress {
+  margin-top: -14px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--ink-4);
 }
 
@@ -599,11 +802,288 @@ body::before {
   padding-left: 12px;
 }
 
+/* ---------------------------------------------------------------- guide */
+
+.guide {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.guide > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 14px 16px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  transition: color 0.14s ease;
+}
+
+.guide > summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide > summary::after {
+  content: '+';
+  float: right;
+  color: var(--ink-4);
+  font-weight: 400;
+}
+
+.guide[open] > summary::after {
+  content: '–';
+}
+
+.guide > summary:hover {
+  color: var(--ink);
+}
+
+.guide-body {
+  padding: 0 16px 16px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+.guide-body strong {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.guide-list {
+  list-style: none;
+  margin: 14px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guide-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.g-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.g-req,
+.g-opt {
+  justify-self: end;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.g-req {
+  color: var(--wa);
+}
+
+.g-opt {
+  color: var(--ink-4);
+}
+
+.g-hint {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  color: var(--ink-4);
+}
+
+/* ---------------------------------------------------------------- mapper */
+
+.mapper {
+  width: min(620px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mp-head h1 {
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-bottom: 8px;
+}
+
+.mp-head p {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-3);
+  max-width: 56ch;
+}
+
+.mp-region {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mp-region .micro {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.mp-region select,
+.map-select {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 0 34px 0 12px;
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
+    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 19px, calc(100% - 12px) 19px;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+  transition: border-color 0.14s ease;
+}
+
+.mp-region select {
+  min-height: 48px;
+}
+
+.mp-region select:hover,
+.map-select:hover {
+  border-color: var(--line-strong);
+}
+
+.mp-region option,
+.map-select option {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.mp-grid {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.mp-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+}
+
+.mp-row:first-child {
+  border-top: 0;
+}
+
+.mp-row.req {
+  background: color-mix(in srgb, var(--wa) 6%, transparent);
+}
+
+.mp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.mp-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.mp-req {
+  font-size: 9.5px;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wa);
+}
+
+.mp-hint {
+  font-size: 12px;
+  color: var(--ink-4);
+  line-height: 1.4;
+}
+
+.mp-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.mp-sample {
+  font-size: 11.5px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-height: 15px;
+  padding-left: 2px;
+}
+
+.mp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.btn-primary {
+  min-height: 48px;
+  padding: 0 26px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.1s ease, opacity 0.14s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #f0f0f4;
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 /* ------------------------------------------------------------- responsive */
 
 @media (max-width: 620px) {
   :root {
-    --card-h: 520px;
+    --card-h: 596px;
   }
 
   .rig {
@@ -611,6 +1091,12 @@ body::before {
     gap: 22px;
     width: 100%;
   }
+
+  .mp-row {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
 
   /* Arrows sit below the card and within thumb reach; swipe leads. */
   .rig .arrow {

@@ -4,6 +4,7 @@ import Card from './Card'
 import Upload from './Upload'
 import { useDeck } from './deck'
 import { useConfig } from './config'
+import { useLog } from './lib/log'
 import { exportXlsx } from './lib/export'
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 38, mass: 0.9 }
@@ -79,6 +80,15 @@ export default function App() {
   }, [uploaded, prebuilt])
 
   const { total, leadAt, ensure } = deck
+
+  // The call log is scoped to the deck: each dropped file keeps its own, and a
+  // prebuilt deck keeps one too. Same file re-dropped -> same log (ids are stable).
+  const deckKey = uploaded
+    ? `file:${uploaded.fileName || 'scrape'}`
+    : prebuilt.meta
+      ? 'prebuilt'
+      : ''
+  const { statusOf, setStatus, counts } = useLog(deckKey)
 
   // Only ever the current card and its two neighbours. This is why a
   // 100,000-lead deck opens as fast as a 100-lead one.
@@ -183,7 +193,15 @@ export default function App() {
                 else if (info.offset.x > 40 && power > SWIPE_COMMIT) go(-1)
               }}
             >
-              {lead ? <Card lead={lead} /> : <article className="card skeleton" aria-busy="true" />}
+              {lead ? (
+                <Card
+                  lead={lead}
+                  status={statusOf(lead.id)}
+                  onLog={(s) => setStatus(lead.id, s)}
+                />
+              ) : (
+                <article className="card skeleton" aria-busy="true" />
+              )}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -193,9 +211,15 @@ export default function App() {
 
       <Counter index={index} total={total} onJump={jump} />
 
+      {counts.logged > 0 && (
+        <p className="progress">
+          {counts.logged} of {total} logged
+        </p>
+      )}
+
       <div className="tools">
         <button type="button" onClick={() => setUploaded(null)} className="tool">
-          {uploaded ? 'Drop another scrape' : 'Open a scrape'}
+          {uploaded ? 'Drop another file' : 'Open a file'}
         </button>
         {uploaded && (
           <>

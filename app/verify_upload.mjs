@@ -35,19 +35,21 @@ const opts = await page.locator('.up-region select option').count()
 check('u2', 'country picker is populated from libphonenumber metadata', opts > 200,
   `${opts} countries in the picker`)
 
-// u3 — a wrong file is refused with words a human can act on
+// u3 — any non-scrape file opens the column mapper (the bring-your-own-sheet
+// path), and it never surfaces a raw scraper column name to the person mapping.
 await page.setInputFiles('.dropzone input[type=file]', {
-  name: 'holiday-photos.csv',
+  name: 'my-list.csv',
   mimeType: 'text/csv',
   buffer: Buffer.from('a,b,c\n1,2,3\n'),
 })
-await page.waitForSelector('.up-error', { timeout: 5000 })
-const errText = await page.locator('.up-error').innerText()
-// The message must be actionable *and* must not quote a scraper column name —
-// "qBF1Pd is missing" tells the person holding the file precisely nothing.
-check('u3', 'a non-scrape CSV is refused in words a human can act on',
-  /Google Maps scrape/i.test(errText) && !/qBF1Pd|W4Efsd|UsdlK|hfpxzc/.test(errText),
-  `"${errText}"`)
+await page.waitForSelector('.mapper', { timeout: 5000 })
+const mapperText = await page.locator('.mapper').innerText()
+const buildDisabled = await page.locator('.map-build').isDisabled()
+check('u3', 'a non-scrape file opens the mapper; Build is gated on a business-name column',
+  buildDisabled && !/qBF1Pd|W4Efsd|UsdlK|hfpxzc/.test(mapperText),
+  `build disabled until business name mapped: ${buildDisabled}`)
+await page.locator('.map-back').click()
+await page.waitForSelector('.dropzone')
 
 // u4 — the real scrape becomes cards
 await page.selectOption('.up-region select', 'IN')
@@ -125,6 +127,42 @@ check('u8', 'Download produces a real .xlsx in the §5 schema',
   `file: ${download.suggestedFilename()}\n` +
     `sheet "leads": ${rows.length} rows, ${header.length} columns\n` +
     `row 1: ${rows[0]?.business_name} / ${rows[0]?.whatsapp_number} / ok=${rows[0]?.whatsapp_ok}`)
+
+// u9 — an Excel workbook of your own opens the mapper with the obvious columns
+// already matched. This is the whole point of the mapper: no renaming headers.
+await page.locator('.tools .tool').first().click()
+await page.waitForSelector('.dropzone')
+await page.selectOption('.up-region select', 'US')
+
+const sheet = XLSX.utils.aoa_to_sheet([
+  ['Business Name', 'Contact', 'Phone', 'Category', 'Website', 'Notes'],
+  ['Sunrise Cafe', 'Dana', '(415) 555-2671', 'Coffee shop', 'https://sunrise.example', 'left a voicemail'],
+  ['Harbor Books', 'Lee', '', 'Bookshop', '', ''],
+])
+const wb = XLSX.utils.book_new()
+XLSX.utils.book_append_sheet(wb, sheet, 'Sheet1')
+await page.setInputFiles('.dropzone input[type=file]', {
+  name: 'my-leads.xlsx',
+  mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  buffer: XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }),
+})
+await page.waitForSelector('.mapper', { timeout: 8000 })
+const bnCol = await page.locator('.map-select[data-field="businessName"]').inputValue()
+const phCol = await page.locator('.map-select[data-field="phone"]').inputValue()
+check('u9', 'an .xlsx opens the mapper with business name + phone auto-matched',
+  bnCol === 'Business Name' && phCol === 'Phone', `business -> ${bnCol};  phone -> ${phCol}`)
+
+// u10 — confirming the mapping builds the deck, phones parsed for the picked country
+await page.locator('.map-build').click()
+await page.waitForSelector('.card:not(.skeleton)', { timeout: 10000 })
+const xName = await page.locator('.name').innerText()
+const xTotal = Number(await page.locator('.counter .total').innerText())
+const xWa = await page.locator('.phone.wa .digits').innerText()
+const xWaHref = await page.locator('.act-wa').getAttribute('href')
+check('u10', 'the mapped workbook becomes a deck with parsed WhatsApp numbers + an Open-in-WhatsApp button',
+  xName === 'Sunrise Cafe' && xTotal === 2 && xWa.replace(/\D/g, '') === '14155552671' &&
+    xWaHref === 'https://wa.me/14155552671',
+  `${xTotal} cards; first "${xName}"  ${xWa}  ->  ${xWaHref}`)
 
 check('js', 'no console errors', errors.length === 0, errors.slice(0, 3).join('\n') || 'clean')
 

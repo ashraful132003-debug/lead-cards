@@ -58,7 +58,7 @@ function repairMojibake(s) {
   }
 }
 
-function cleanCell(v) {
+export function cleanCell(v) {
   if (v === null || v === undefined) return ''
   let s = repairMojibake(String(v))
   s = s.replace(/[  ]/g, ' ')
@@ -140,7 +140,7 @@ function parsePhone(raw, region) {
   return num
 }
 
-function phoneFields(raw, region) {
+export function phoneFields(raw, region) {
   const num = parsePhone(raw, region)
   if (!num) {
     return {
@@ -164,7 +164,7 @@ function phoneFields(raw, region) {
 
 // --------------------------------------------------------------- defect C
 
-function websiteFields(raw, adHosts) {
+export function websiteFields(raw, adHosts) {
   const url = cleanCell(raw)
   if (!url) return { domain: '', website_url: '' }
   let host
@@ -194,19 +194,19 @@ function parseSnippet(raw) {
   return s.replace(/^"+|"+$/g, '').trim()
 }
 
-function parseReviewCount(raw) {
+export function parseReviewCount(raw) {
   const digits = cleanCell(raw).replace(/[^\d]/g, '')
   return digits ? parseInt(digits, 10) : null
 }
 
-function parseRating(raw) {
+export function parseRating(raw) {
   const s = cleanCell(raw).replace(',', '.')
   const n = parseFloat(s)
   return Number.isFinite(n) ? n : null
 }
 
 /** Stable, Unicode-safe id. React's key — it must never drift. */
-function slugify(name, seen) {
+export function slugify(name, seen) {
   const ascii = name
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
@@ -232,6 +232,67 @@ function slugify(name, seen) {
 
 export class ScrapeError extends Error {}
 
+/** The hosts that are never a real website, as a lowercase Set. */
+export function adHostsOf(config) {
+  return new Set((config?.ad_link_hosts || []).map((h) => h.toLowerCase()))
+}
+
+/**
+ * True when these CSV headers are a raw Maps scrape. Those go straight to cards
+ * with no mapping step — the column mapper is for everything else. See Upload.
+ */
+export function isScrapeHeader(fields) {
+  return REQUIRED.every((c) => fields.includes(c.key))
+}
+
+/**
+ * Build one card from already-computed sub-fields. Both the scrape path
+ * (leadsFromCsv) and the mapped-import path (lib/import.js) go through here, so
+ * a card carries exactly the same fields no matter which door it came in by.
+ *
+ * `phone` is a phoneFields() result, `website` a websiteFields() result.
+ */
+export function assembleLead({
+  id,
+  businessName,
+  ownerName = '',
+  phone,
+  website,
+  category = '',
+  address = '',
+  rating = null,
+  reviewCount = null,
+  reviewSnippet = '',
+  mapsUrl = '',
+  instagramHandle = '',
+  notes = '',
+}) {
+  return {
+    id,
+    businessName,
+    ownerName,
+    phoneE164: phone.whatsapp_number,
+    phoneDisplay: phone.phone_display,
+    waLink:
+      phone.whatsapp_ok && phone.whatsapp_number
+        ? `https://wa.me/${phone.whatsapp_number.replace('+', '')}`
+        : '',
+    whatsappOk: phone.whatsapp_ok,
+    phoneRaw: phone.phone_raw,
+    phoneRegion: phone.phone_region,
+    domain: website.domain,
+    websiteUrl: website.website_url,
+    category,
+    address,
+    rating,
+    reviewCount,
+    reviewSnippet,
+    mapsUrl,
+    instagramHandle,
+    notes,
+  }
+}
+
 /** Parse a raw scrape CSV (text) into cards. Throws ScrapeError on a bad file. */
 export function leadsFromCsv(text, { region, config }) {
   const parsed = Papa.parse(text, { header: true, skipEmptyLines: true })
@@ -249,7 +310,7 @@ export function leadsFromCsv(text, { region, config }) {
   }
 
   const vocab = makeVocab(config)
-  const adHosts = new Set((config.ad_link_hosts || []).map((h) => h.toLowerCase()))
+  const adHosts = adHostsOf(config)
   const seen = new Set()
   const leads = []
 
@@ -268,27 +329,20 @@ export function leadsFromCsv(text, { region, config }) {
     const p = phoneFields(phoneRaw, region)
     const w = websiteFields(row[COL.website], adHosts)
 
-    leads.push({
-      id: slugify(name, seen),
-      businessName: name,
-      ownerName: '',
-      phoneE164: p.whatsapp_number,
-      phoneDisplay: p.phone_display,
-      waLink: p.whatsapp_ok && p.whatsapp_number
-        ? `https://wa.me/${p.whatsapp_number.replace('+', '')}`
-        : '',
-      whatsappOk: p.whatsapp_ok,
-      phoneRaw: p.phone_raw,
-      phoneRegion: p.phone_region,
-      domain: w.domain,
-      websiteUrl: w.website_url,
-      category: cleanCell(row[COL.category]),
-      address: chips.address,
-      rating: parseRating(row[COL.rating]),
-      reviewCount: parseReviewCount(row[COL.reviews]),
-      reviewSnippet: parseSnippet(row[COL.snippet]),
-      mapsUrl: cleanCell(row[COL.mapsUrl]),
-    })
+    leads.push(
+      assembleLead({
+        id: slugify(name, seen),
+        businessName: name,
+        phone: p,
+        website: w,
+        category: cleanCell(row[COL.category]),
+        address: chips.address,
+        rating: parseRating(row[COL.rating]),
+        reviewCount: parseReviewCount(row[COL.reviews]),
+        reviewSnippet: parseSnippet(row[COL.snippet]),
+        mapsUrl: cleanCell(row[COL.mapsUrl]),
+      }),
+    )
   }
 
   if (!leads.length) {

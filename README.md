@@ -1,8 +1,10 @@
 # Lead Card Slider
 
-Turns a hand-made Google Maps scrape into a deck of calling cards. One lead per
-card, WhatsApp number front and centre, arrows to move through the deck.
+Turns a lead list into a deck of calling cards. One lead per card, WhatsApp
+number front and centre, an **Open in WhatsApp** button, arrows to move through
+the deck, and a one-tap **Log** so you remember who you messaged.
 
+Feed it a Google Maps scrape **or any spreadsheet of your own** — CSV or Excel.
 Works for **any niche, in any country**. Real estate in Jayanagar is only the
 sample data — see [PRD.md](PRD.md) §2.
 
@@ -14,11 +16,56 @@ sample data — see [PRD.md](PRD.md) §2.
 cd app && npm install && npm run dev        # http://localhost:5173
 ```
 
-**Drop your scrape CSV on the page.** Pick the country it came from, drop the
-file, get cards. The file is read in your browser and never uploaded anywhere.
-No Python needed for this path.
+**Drop a file on the page.** Pick the country the numbers are from, drop a CSV
+or Excel file, get cards. The file is read in your browser and never uploaded
+anywhere. No Python needed for this path.
 
-That is the whole workflow for "I scraped something, show me the cards."
+- A **raw Maps scrape** turns straight into cards — nothing to configure.
+- **Any other sheet** gets a quick column-matching step (below), then cards.
+
+## Bring your own spreadsheet
+
+Drop a `.xlsx` or `.csv` that isn't a Maps scrape and you get a **column
+mapper**: your headers on the left, the card's fields on the right, already
+guessed from the header names, with a live sample under each so a wrong guess is
+obvious. Fix anything off, hit **Build**. Your headers don't have to match ours.
+
+**The fields — 1 required, 11 optional:**
+
+| Field | | What it is |
+|---|---|---|
+| Business name | **required** | The headline on every card |
+| Phone / WhatsApp | optional | Any format — read for the country you pick |
+| Owner / contact | optional | The person to ask for |
+| Category | optional | What they do |
+| Address | optional | Shown beneath the number |
+| Website | optional | Ad and tracking links are dropped |
+| Rating | optional | A number like 4.6 |
+| Reviews (count) | optional | How many reviews |
+| Review / quote | optional | One line shown on the card |
+| Maps link | optional | Opens the listing in Google Maps |
+| Instagram | optional | Handle or profile URL |
+| Notes | optional | Your own notes, kept as-is |
+
+A card needs nothing but a name. A name and a number is already useful — the
+rest just sharpens it. Numbers are parsed with Google's libphonenumber, so a
+landline or tollfree number shows **Call only**, never a dead WhatsApp link.
+
+**Sample sheets to try** live in [`data/samples/`](data/samples/):
+
+- `sample-us-coffee.xlsx` — clean headers that auto-map on sight *(pick United States)*
+- `sample-uk-trades.xlsx` — awkward headers you match by hand; mixes WhatsApp mobiles and call-only landlines *(pick United Kingdom)*
+- `sample-minimal.xlsx` — just a name and a number *(any country — the numbers are already international)*
+
+Regenerate them with `cd app && node make_sample_sheets.mjs`.
+
+## Log your outreach
+
+Each card has a **Log** button: mark it **Messaged**, **Called**, **Replied**,
+or **Ignored**. A coloured badge stays on the card and a `N of M logged` line
+sits under the counter. The log is saved in your browser per deck (keyed to each
+lead's stable id), so re-dropping the same file shows the same log. Nothing
+leaves the machine.
 
 ## The Excel loop (optional)
 
@@ -116,6 +163,7 @@ exactly **1** card in the DOM.
 ```
 config.yaml              every region- and language-specific decision
 data/                    raw scrape CSVs
+data/samples/            example spreadsheets for the column mapper
 leads.xlsx               the sheet a human edits (only if you use the Excel loop)
 pipeline/
   clean.py               CSV -> leads.xlsx   (shift-safe, libphonenumber, merge-on-id)
@@ -124,12 +172,16 @@ pipeline/
   scale_test.py          builds a huge synthetic deck and measures it
   verify_*.py            the PRD's acceptance criteria
 app/
-  src/Upload.jsx         the drop zone + country picker
+  src/Upload.jsx         the drop zone + country picker + columns guide
+  src/Mapper.jsx         the column mapper (your headers -> card fields)
   src/lib/clean.js       the browser cleaner — same rules as clean.py
+  src/lib/import.js      spreadsheet parse + auto-guess mapping + row -> card
+  src/lib/log.js         the per-lead call log (localStorage)
   src/lib/export.js      cleaned leads -> .xlsx, in the §5 schema
   src/deck.js            fetches one shard at a time
-  src/Card.jsx           one lead
+  src/Card.jsx           one lead — number, WhatsApp/Call actions, Log
   src/App.jsx            the slider
+  make_sample_sheets.mjs writes data/samples/*.xlsx
   public/config.json     generated from config.yaml
   public/leads/          generated — meta.json + NNNN.json shards
 ```

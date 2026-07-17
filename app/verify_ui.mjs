@@ -156,7 +156,8 @@ for (let i = 0; i < total; i++) {
     }
   }
 
-  // 22 — the accent must appear on the WhatsApp affordance and nowhere else.
+  // 22 — the accent must appear only on the WhatsApp affordances (the number and
+  // the explicit "WhatsApp" button) and nowhere else.
   const leaks = await page.evaluate(() => {
     const target = [37, 211, 102] // #25D366
     const near = (c) => {
@@ -164,12 +165,13 @@ for (let i = 0; i < total; i++) {
       if (!m) return false
       return target.every((t, i) => Math.abs(Number(m[i]) - t) < 26)
     }
+    const isWa = (el) => el.closest('.phone.wa') || el.closest('.act-wa')
     const out = []
     for (const el of document.querySelectorAll('.card *, .card')) {
       const s = getComputedStyle(el)
       for (const prop of ['color', 'backgroundColor', 'borderTopColor', 'fill']) {
         const v = s[prop]
-        if (v && near(v) && !el.closest('.phone.wa')) {
+        if (v && near(v) && !isWa(el)) {
           out.push(`${el.className || el.tagName}.${prop}=${v}`)
         }
       }

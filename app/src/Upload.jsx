@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
-import { leadsFromCsv, ScrapeError, guessRegion } from './lib/clean'
+import { leadsFromCsv, ScrapeError, guessRegion, isScrapeHeader } from './lib/clean'
+import { IMPORT_FIELDS, parseFile } from './lib/import'
+import Mapper from './Mapper'
 
 /** Country list comes from libphonenumber itself — never a list we typed out. */
 function useCountries() {
@@ -20,6 +22,11 @@ function useCountries() {
   }, [])
 }
 
+const ACCEPT =
+  '.csv,.xlsx,.xls,text/csv,' +
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,' +
+  'application/vnd.ms-excel'
+
 export default function Upload({ config, onLeads }) {
   const countries = useCountries()
   const [region, setRegion] = useState(() => {
@@ -29,6 +36,8 @@ export default function Upload({ config, onLeads }) {
   const [over, setOver] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // A non-scrape file waiting on the column mapper. Null means: show the drop zone.
+  const [pending, setPending] = useState(null)
   const input = useRef(null)
 
   const handle = useCallback(
@@ -37,14 +46,22 @@ export default function Upload({ config, onLeads }) {
       setError('')
       setBusy(true)
       try {
-        const text = await file.text()
-        const leads = leadsFromCsv(text, { region, config })
-        onLeads(leads, { region, fileName: file.name })
+        const parsed = await parseFile(file)
+        // A raw Maps scrape has fixed columns and needs no mapping — straight to cards.
+        if (parsed.isCsv && isScrapeHeader(parsed.columns)) {
+          onLeads(leadsFromCsv(parsed.text, { region, config }), {
+            region,
+            fileName: parsed.fileName,
+          })
+          return
+        }
+        // Anything else — your own sheet — goes through the mapper.
+        setPending(parsed)
       } catch (e) {
         setError(
           e instanceof ScrapeError
             ? e.message
-            : `Could not read ${file.name}. Is it the CSV the scraper exported?`,
+            : `Could not read ${file.name}. Export it as a .csv or .xlsx and try again.`,
         )
       } finally {
         setBusy(false)
@@ -53,18 +70,36 @@ export default function Upload({ config, onLeads }) {
     [region, config, onLeads],
   )
 
+  if (pending) {
+    return (
+      <Mapper
+        columns={pending.columns}
+        rows={pending.rows}
+        region={region}
+        setRegion={setRegion}
+        countries={countries}
+        config={config}
+        onBuild={(leads) => onLeads(leads, { region, fileName: pending.fileName })}
+        onBack={() => setPending(null)}
+      />
+    )
+  }
+
+  const optionalCount = IMPORT_FIELDS.filter((f) => !f.required).length
+
   return (
     <div className="upload">
       <div className="up-head">
-        <h1>Drop your scrape in</h1>
+        <h1>Drop your leads in</h1>
         <p>
-          The CSV straight from the Maps scraper — any niche, any country. It is read here
-          in your browser and never uploaded anywhere.
+          A Google Maps scrape, or any spreadsheet of your own — CSV or Excel. Your own sheet
+          gets a quick column-matching step. It is read here in your browser and never uploaded
+          anywhere.
         </p>
       </div>
 
       <label className="up-region">
-        <span className="micro">Country the scrape came from</span>
+        <span className="micro">Country the numbers are from</span>
         <select value={region} onChange={(e) => setRegion(e.target.value)}>
           {countries.map((c) => (
             <option key={c.code} value={c.code}>
@@ -98,12 +133,12 @@ export default function Upload({ config, onLeads }) {
         }}
         role="button"
         tabIndex={0}
-        aria-label="Choose a scrape CSV"
+        aria-label="Choose a CSV or Excel file"
       >
         <input
           ref={input}
           type="file"
-          accept=".csv,text/csv"
+          accept={ACCEPT}
           onChange={(e) => handle(e.target.files?.[0])}
           hidden
         />
@@ -117,9 +152,31 @@ export default function Upload({ config, onLeads }) {
             strokeLinejoin="round"
           />
         </svg>
-        <p className="dz-main">{busy ? 'Reading…' : 'Drop the CSV here'}</p>
-        <p className="dz-sub">or click to choose a file</p>
+        <p className="dz-main">{busy ? 'Reading…' : 'Drop the file here'}</p>
+        <p className="dz-sub">CSV or Excel · or click to choose</p>
       </div>
+
+      <details className="guide">
+        <summary>Which columns can I use?</summary>
+        <div className="guide-body">
+          <p>
+            A raw Maps scrape just works. For your own sheet you’ll match your columns to these —
+            <strong> 1 required</strong>, <strong>{optionalCount} optional</strong>. Header names
+            don’t have to match; the mapper guesses and you confirm.
+          </p>
+          <ul className="guide-list">
+            {IMPORT_FIELDS.map((f) => (
+              <li key={f.key}>
+                <span className="g-name">{f.label}</span>
+                <span className={f.required ? 'g-req' : 'g-opt'}>
+                  {f.required ? 'required' : 'optional'}
+                </span>
+                <span className="g-hint">{f.hint}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </details>
 
       {error && (
         <p className="up-error" role="alert">

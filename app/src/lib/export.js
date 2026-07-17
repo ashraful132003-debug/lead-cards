@@ -40,8 +40,8 @@ const toRow = (l) => ({
   review_count: l.reviewCount ?? '',
   review_snippet: l.reviewSnippet,
   maps_url: l.mapsUrl,
-  instagram_handle: '',
-  notes: '',
+  instagram_handle: l.instagramHandle || '',
+  notes: l.notes || '',
 })
 
 export async function exportXlsx(leads, sourceName = 'scrape.csv') {
