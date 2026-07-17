@@ -1,0 +1,13 @@
+# Netlify build config.
+#
+# The app lives in app/, so that is the base. `npm run build` (Vite) copies
+# everything in app/public/ — including the committed config.json the browser
+# cleaner fetches — into app/dist, which is what gets published. No Python is
+# needed at deploy time; see the .gitignore note on config.json.
+[build]
+  base = "app"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

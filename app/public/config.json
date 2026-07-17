@@ -1,0 +1,58 @@
+{
+  "default_region": "IN",
+  "scrape_language": "en",
+  "open_status_terms": {
+    "en": [
+      "Open",
+      "Closed",
+      "Open now",
+      "Open 24 hours",
+      "Opens soon",
+      "Closes soon",
+      "Temporarily closed",
+      "Permanently closed"
+    ],
+    "de": [
+      "Geöffnet",
+      "Geschlossen",
+      "Öffnet bald",
+      "Durchgehend geöffnet"
+    ],
+    "es": [
+      "Abierto",
+      "Cerrado",
+      "Abre pronto",
+      "Abierto 24 horas"
+    ]
+  },
+  "hours_terms": {
+    "en": [
+      "Closes",
+      "Opens"
+    ],
+    "de": [
+      "Schließt",
+      "Öffnet"
+    ],
+    "es": [
+      "Cierra",
+      "Abre"
+    ]
+  },
+  "ad_link_hosts": [
+    "google.com",
+    "www.google.com",
+    "googleadservices.com",
+    "www.googleadservices.com",
+    "googleusercontent.com",
+    "ssl.gstatic.com"
+  ],
+  "separator_glyphs": [
+    "·",
+    "•",
+    "-",
+    "–",
+    "—"
+  ],
+  "person_name_hints": {}
+}
