@@ -23,6 +23,14 @@ async function pickCountry(page, code) {
   await opt.click()
 }
 
+// Every dropped batch now names a part before it joins the master.
+async function addBatch(page, label) {
+  await page.waitForSelector('.part-prompt', { timeout: 8000 })
+  await page.locator('.part-input').fill(label)
+  await page.locator('.part-add').click()
+  await page.waitForSelector('.card:not(.skeleton)', { timeout: 10000 })
+}
+
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })
 const errors = []
@@ -62,17 +70,17 @@ check('u3', 'a non-scrape file opens the mapper; Build is gated on a business-na
 await page.locator('.map-back').click()
 await page.waitForSelector('.dropzone')
 
-// u4 — the real scrape becomes cards
+// u4 — the real scrape becomes cards, appended to the master under a part
 await pickCountry(page, 'IN')
 await page.setInputFiles('.dropzone input[type=file]', {
   name: 'google (8).csv',
   mimeType: 'text/csv',
   buffer: readFileSync('../data/google (8).csv'),
 })
-await page.waitForSelector('.card:not(.skeleton)', { timeout: 10000 })
+await addBatch(page, 'India batch')
 const total = Number(await page.locator('.counter .total').innerText())
 const name1 = await page.locator('.name').innerText()
-check('u4', 'dropping the scrape produces the deck', total === 100,
+check('u4', 'dropping the scrape appends the deck under its part', total === 100,
   `${total} cards; first is "${name1}"`)
 
 // u5 — the numbers survived the browser cleaner
@@ -94,7 +102,7 @@ await page.setInputFiles('.dropzone input[type=file]', {
   mimeType: 'text/csv',
   buffer: readFileSync('../data/demo-zahnarzt-berlin.csv'),
 })
-await page.waitForSelector('.card:not(.skeleton)', { timeout: 10000 })
+await addBatch(page, 'Berlin batch')
 const deName = await page.locator('.name').innerText()
 const deNum = await page.locator('.phone .digits').innerText()
 const deCat = await page.locator('.meta').innerText()
@@ -115,29 +123,44 @@ check('u7', 'a German landline is call-only, never a wa.me link',
   telHref.startsWith('tel:') && /call only/i.test(telLabel),
   `${telLabel} -> ${telHref}`)
 
-// u8 — the Excel round trip: the download must be a real sheet in the §5 schema,
-// or the "edit owner_name and feed it back" loop is broken.
+// u8 — the master export: one deduped sheet carrying every batch, with the
+// part / owner (assigned_to) / status columns that make the Google-Sheet loop work.
 const dl = page.waitForEvent('download', { timeout: 15000 })
-await page.getByRole('button', { name: /Download cleaned/i }).click()
+await page.getByRole('button', { name: /Export master/i }).click()
 const download = await dl
 const tmp = `./.dl-${Date.now()}.xlsx`
 await download.saveAs(tmp)
-const book = XLSX.read(readFileSync(tmp), { type: 'buffer' })
-const rows = XLSX.utils.sheet_to_json(book.Sheets.leads, { defval: '' })
-unlinkSync(tmp)
+// Windows can briefly hold a just-written download (AV scan) — retry the read.
+async function readWhenReady(p, tries = 20) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      return readFileSync(p)
+    } catch (e) {
+      if (i === tries - 1) throw e
+      await new Promise((r) => setTimeout(r, 150))
+    }
+  }
+}
+const book = XLSX.read(await readWhenReady(tmp), { type: 'buffer' })
+const rows = XLSX.utils.sheet_to_json(book.Sheets.master, { defval: '' })
+try {
+  unlinkSync(tmp)
+} catch {
+  /* AV may still hold it; harmless, it's a temp file */
+}
 
 const EXPECTED = [
-  'id', 'business_name', 'owner_name', 'whatsapp_number', 'whatsapp_ok',
-  'phone_raw', 'phone_region', 'domain', 'website_url', 'category', 'address',
-  'rating', 'review_count', 'review_snippet', 'maps_url', 'instagram_handle', 'notes',
+  'id', 'part', 'assigned_to', 'status', 'business_name', 'whatsapp_number',
+  'whatsapp_ok', 'address',
 ]
 const header = Object.keys(rows[0] || {})
 const schemaOk = EXPECTED.every((c) => header.includes(c))
-check('u8', 'Download produces a real .xlsx in the §5 schema',
-  rows.length === 5 && schemaOk && String(rows[0].whatsapp_number) === '+4915123456789',
+const hasGerman = rows.some((r) => String(r.whatsapp_number) === '+4915123456789')
+const parts = new Set(rows.map((r) => r.part))
+check('u8', 'Export master is one deduped .xlsx with part/owner/status columns',
+  rows.length === 105 && schemaOk && hasGerman && parts.has('India batch') && parts.has('Berlin batch'),
   `file: ${download.suggestedFilename()}\n` +
-    `sheet "leads": ${rows.length} rows, ${header.length} columns\n` +
-    `row 1: ${rows[0]?.business_name} / ${rows[0]?.whatsapp_number} / ok=${rows[0]?.whatsapp_ok}`)
+    `sheet "master": ${rows.length} rows, ${header.length} columns; parts: ${[...parts].join(', ')}`)
 
 // u9 — an Excel workbook of your own opens the mapper with the obvious columns
 // already matched. This is the whole point of the mapper: no renaming headers.
@@ -163,14 +186,14 @@ const phCol = await page.locator('.map-select[data-field="phone"]').inputValue()
 check('u9', 'an .xlsx opens the mapper with business name + phone auto-matched',
   bnCol === 'Business Name' && phCol === 'Phone', `business -> ${bnCol};  phone -> ${phCol}`)
 
-// u10 — confirming the mapping builds the deck, phones parsed for the picked country
+// u10 — confirming the mapping appends the batch, phones parsed for the picked country
 await page.locator('.map-build').click()
-await page.waitForSelector('.card:not(.skeleton)', { timeout: 10000 })
+await addBatch(page, 'US batch')
 const xName = await page.locator('.name').innerText()
 const xTotal = Number(await page.locator('.counter .total').innerText())
 const xWa = await page.locator('.phone.wa .digits').innerText()
 const xWaHref = await page.locator('.act-wa').getAttribute('href')
-check('u10', 'the mapped workbook becomes a deck with parsed WhatsApp numbers + an Open-in-WhatsApp button',
+check('u10', 'the mapped workbook appends WhatsApp-parsed leads + an Open-in-WhatsApp button',
   xName === 'Sunrise Cafe' && xTotal === 2 && xWa.replace(/\D/g, '') === '14155552671' &&
     xWaHref === 'https://wa.me/14155552671',
   `${xTotal} cards; first "${xName}"  ${xWa}  ->  ${xWaHref}`)

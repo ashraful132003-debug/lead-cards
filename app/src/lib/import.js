@@ -194,10 +194,15 @@ function cleanInstagram(raw) {
 /** Read a spreadsheet file into { columns, rows }. xlsx is fetched on demand. */
 export async function parseFile(file) {
   const name = file.name || 'file'
-  if (/\.xlsx?$/i.test(name)) {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  // Decide by content as well as name: an xlsx is a ZIP, so it starts with "PK".
+  // That way a downloaded master with a stripped extension still parses right.
+  const looksXlsx = /\.xlsx?$/i.test(name) || (bytes[0] === 0x50 && bytes[1] === 0x4b)
+
+  if (looksXlsx) {
     // ~400 KB. Only loaded the moment someone actually drops a workbook.
     const XLSX = await import('xlsx')
-    const book = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' })
+    const book = XLSX.read(bytes, { type: 'array' })
     const sheet = book.Sheets[book.SheetNames[0]]
     if (!sheet) throw new ScrapeError('That workbook has no sheets.')
     // header:1 keeps the real column order, blank cells and all; row 0 is the header.
@@ -214,7 +219,7 @@ export async function parseFile(file) {
     return { columns, rows, fileName: name, isCsv: false, text: '' }
   }
 
-  const text = await file.text()
+  const text = new TextDecoder('utf-8').decode(bytes)
   const parsed = Papa.parse(text, { header: true, skipEmptyLines: true })
   const columns = parsed.meta?.fields || []
   if (!columns.length) {

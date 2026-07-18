@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import Card from './Card'
 import Upload from './Upload'
-import { useDeck } from './deck'
+import Logger from './Logger'
+import Overview from './Overview'
 import { useConfig } from './config'
-import { useLog } from './lib/log'
-import { exportXlsx } from './lib/export'
+import { useMaster, partsOf } from './lib/master'
+import { exportMaster } from './lib/masterExport'
 
 const SPRING = { type: 'spring', stiffness: 420, damping: 38, mass: 0.9 }
-const SWIPE_COMMIT = 8000 // velocity x offset — how decisive a flick has to be
+const SWIPE_COMMIT = 8000
 
 function Arrow({ dir, onClick, disabled, label }) {
   return (
@@ -27,7 +28,7 @@ function Arrow({ dir, onClick, disabled, label }) {
   )
 }
 
-/** Type a position to jump. At 5,000 leads, arrows alone are not navigation. */
+/** Type a position to jump. At thousands of leads, arrows alone are not navigation. */
 function Counter({ index, total, onJump }) {
   const [draft, setDraft] = useState('')
   const editing = draft !== ''
@@ -43,7 +44,7 @@ function Counter({ index, total, onJump }) {
     <form className="counter" onSubmit={commit}>
       <input
         className="tnum"
-        value={editing ? draft : index + 1}
+        value={editing ? draft : total ? index + 1 : 0}
         onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
         onBlur={() => setDraft('')}
         inputMode="numeric"
@@ -56,53 +57,106 @@ function Counter({ index, total, onJump }) {
   )
 }
 
+/** Name a batch before it joins the master. Duplicates are dropped on add. */
+function PartPrompt({ leads, suggested, onAdd, onCancel }) {
+  const [label, setLabel] = useState(suggested || '')
+  const go = () => label.trim() && onAdd(label.trim())
+  return (
+    <div className="part-prompt">
+      <div className="up-head">
+        <h1>
+          Add {leads.length} lead{leads.length === 1 ? '' : 's'} to the master
+        </h1>
+        <p>
+          Give this batch a part label so you can filter by it later. Anything already in the
+          master — same name, phone and address — is dropped automatically.
+        </p>
+      </div>
+      <label className="pp-field">
+        <span className="micro">Part label</span>
+        <input
+          className="part-input"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && go()}
+          placeholder="e.g. Batch A, Downtown, Oct scrape"
+          autoFocus
+        />
+      </label>
+      <div className="pp-actions">
+        <button type="button" className="tool part-cancel" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" className="btn-primary part-add" onClick={go} disabled={!label.trim()}>
+          Add to master
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Filter the deck to one, several, or all parts. */
+function PartsFilter({ parts, selected, onAll, onToggle }) {
+  if (parts.length <= 1) return null
+  const all = selected === null
+  return (
+    <div className="parts-filter" role="group" aria-label="Filter by part">
+      <button type="button" className={`part-chip ${all ? 'on' : ''}`} onClick={onAll}>
+        All
+      </button>
+      {parts.map((p) => (
+        <button
+          key={p}
+          type="button"
+          className={`part-chip ${!all && selected.has(p) ? 'on' : ''}`}
+          aria-pressed={!all && selected.has(p)}
+          onClick={() => onToggle(p)}
+        >
+          {p}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export default function App() {
   const { config, error: configError } = useConfig()
-  const prebuilt = useDeck()
-
-  // A dropped scrape wins over whatever the pipeline last built.
-  const [uploaded, setUploaded] = useState(null)
-  const [index, setIndex] = useState(0)
-  const [dir, setDir] = useState(1)
-  const [exportError, setExportError] = useState('')
+  const master = useMaster()
   const reduce = useReducedMotion()
 
-  const deck = useMemo(() => {
-    if (uploaded) {
-      return {
-        total: uploaded.leads.length,
-        leadAt: (i) => uploaded.leads[i],
-        ensure: () => {},
-        source: uploaded.fileName,
-      }
-    }
-    return { ...prebuilt, source: '' }
-  }, [uploaded, prebuilt])
+  const [view, setView] = useState('deck') // 'deck' | 'add' | 'part' | 'overview'
+  const [pending, setPending] = useState(null) // { leads, suggested }
+  const [selectedParts, setSelectedParts] = useState(null) // null = All, else Set
+  const [index, setIndex] = useState(0)
+  const [dir, setDir] = useState(1)
+  const [flash, setFlash] = useState('')
+  const [exportError, setExportError] = useState('')
 
-  const { total, leadAt, ensure } = deck
+  const parts = useMemo(() => partsOf(master.leads), [master.leads])
 
-  // The call log is scoped to the deck: each dropped file keeps its own, and a
-  // prebuilt deck keeps one too. Same file re-dropped -> same log (ids are stable).
-  const deckKey = uploaded
-    ? `file:${uploaded.fileName || 'scrape'}`
-    : prebuilt.meta
-      ? 'prebuilt'
-      : ''
-  const { statusOf, setStatus, counts } = useLog(deckKey)
+  const filtered = useMemo(() => {
+    if (selectedParts === null) return master.leads
+    return master.leads.filter((l) => selectedParts.has(l.part || '(no part)'))
+  }, [master.leads, selectedParts])
 
-  // Only ever the current card and its two neighbours. This is why a
-  // 100,000-lead deck opens as fast as a 100-lead one.
+  const total = filtered.length
+  const lead = filtered[index]
+
   useEffect(() => {
-    ensure(index)
-    ensure(index - 1)
-    ensure(index + 1)
-  }, [index, ensure])
+    setIndex((i) => Math.min(i, Math.max(0, total - 1)))
+  }, [total])
+
+  useEffect(() => {
+    if (!flash) return
+    const t = setTimeout(() => setFlash(''), 4000)
+    return () => clearTimeout(t)
+  }, [flash])
 
   const go = useCallback(
     (delta) => {
       setIndex((i) => {
         const next = i + delta
-        if (next < 0 || next >= total) return i // the deck does not wrap
+        if (next < 0 || next >= total) return i
         setDir(delta)
         return next
       })
@@ -128,10 +182,51 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [go])
 
-  const takeLeads = useCallback((leads, meta) => {
-    setUploaded({ leads, ...meta })
+  const takeNewLeads = useCallback((leads, meta) => {
+    setPending({ leads, suggested: (meta?.fileName || '').replace(/\.[^.]+$/, '') })
+    setView('part')
+  }, [])
+
+  const takeMaster = useCallback(
+    async (rows) => {
+      await master.replaceAll(rows)
+      setSelectedParts(null)
+      setIndex(0)
+      setView('deck')
+      setFlash(`Loaded ${rows.length} lead${rows.length === 1 ? '' : 's'} from the master file.`)
+    },
+    [master],
+  )
+
+  const confirmPart = useCallback(
+    async (label) => {
+      const part = label || '(no part)'
+      const { added, dropped } = await master.addLeads(pending.leads, part)
+      setPending(null)
+      // Focus the new part only if something actually landed in it; an
+      // all-duplicate batch would otherwise leave an empty filter.
+      setSelectedParts(added ? new Set([part]) : null)
+      setIndex(0)
+      setView('deck')
+      setFlash(
+        added
+          ? `Added ${added} lead${added === 1 ? '' : 's'}` +
+              (dropped ? `, dropped ${dropped} duplicate${dropped === 1 ? '' : 's'}` : '')
+          : `Nothing new — all ${dropped} were already in the master.`,
+      )
+    },
+    [master, pending],
+  )
+
+  const togglePart = useCallback((p) => {
     setIndex(0)
-    setDir(1)
+    setSelectedParts((prev) => {
+      if (prev === null) return new Set([p])
+      const next = new Set(prev)
+      if (next.has(p)) next.delete(p)
+      else next.add(p)
+      return next.size ? next : null
+    })
   }, [])
 
   if (configError) {
@@ -142,9 +237,7 @@ export default function App() {
     )
   }
 
-  // Decide only once both fetches have landed, so a real deck never flashes the
-  // drop zone on its way in.
-  if (!config || !prebuilt.settled) {
+  if (!config || !master.ready) {
     return (
       <main className="stage empty">
         <p className="notice">Loading…</p>
@@ -152,32 +245,91 @@ export default function App() {
     )
   }
 
-  // No scrape dropped and no deck built — ask for a file. This is the front
-  // door, not an error state.
-  if (!uploaded && total === 0) {
+  const upload = (
+    <Upload config={config} onNewLeads={takeNewLeads} onMaster={takeMaster} />
+  )
+
+  if (view === 'part' && pending) {
     return (
       <main className="stage">
-        <Upload config={config} onLeads={takeLeads} />
+        <PartPrompt
+          leads={pending.leads}
+          suggested={pending.suggested}
+          onAdd={confirmPart}
+          onCancel={() => {
+            setPending(null)
+            setView(master.leads.length ? 'deck' : 'add')
+          }}
+        />
       </main>
     )
   }
 
-  const lead = leadAt(index)
+  if (view === 'overview') {
+    return (
+      <main className="stage">
+        <Overview leads={master.leads} onBack={() => setView('deck')} />
+      </main>
+    )
+  }
+
+  // The front door when there is nothing yet, or when adding more.
+  if (view === 'add' || master.leads.length === 0) {
+    return <main className="stage">{upload}</main>
+  }
+
+  // A filter that matches nothing (e.g. every part deselected) — offer a way out
+  // rather than a stalled skeleton.
+  if (total === 0) {
+    return (
+      <main className="stage">
+        <PartsFilter
+          parts={parts}
+          selected={selectedParts}
+          onAll={() => {
+            setIndex(0)
+            setSelectedParts(null)
+          }}
+          onToggle={togglePart}
+        />
+        <p className="notice">No leads in this filter.</p>
+        <div className="tools">
+          <button type="button" onClick={() => setSelectedParts(null)} className="tool">
+            Show all
+          </button>
+          <span className="tool-sep" aria-hidden="true">·</span>
+          <button type="button" onClick={() => setView('add')} className="tool">
+            Add leads
+          </button>
+        </div>
+      </main>
+    )
+  }
+
   const atStart = index === 0
   const atEnd = index >= total - 1
-
   const enter = (d) => (reduce ? { opacity: 0 } : { opacity: 0, x: d > 0 ? 90 : -90, scale: 0.97 })
   const exit = (d) => (reduce ? { opacity: 0 } : { opacity: 0, x: d > 0 ? -90 : 90, scale: 0.97 })
 
   return (
     <main className="stage">
+      <PartsFilter
+        parts={parts}
+        selected={selectedParts}
+        onAll={() => {
+          setIndex(0)
+          setSelectedParts(null)
+        }}
+        onToggle={togglePart}
+      />
+
       <div className="rig">
         <Arrow dir="left" onClick={() => go(-1)} disabled={atStart} label="Previous lead" />
 
         <div className="slot">
           <AnimatePresence initial={false} custom={dir} mode="popLayout">
             <motion.div
-              key={index}
+              key={lead ? lead.id : 'empty'}
               className="slide"
               custom={dir}
               initial={enter(dir)}
@@ -193,15 +345,7 @@ export default function App() {
                 else if (info.offset.x > 40 && power > SWIPE_COMMIT) go(-1)
               }}
             >
-              {lead ? (
-                <Card
-                  lead={lead}
-                  status={statusOf(lead.id)}
-                  onLog={(s) => setStatus(lead.id, s)}
-                />
-              ) : (
-                <article className="card skeleton" aria-busy="true" />
-              )}
+              {lead ? <Card lead={lead} /> : <article className="card skeleton" aria-busy="true" />}
             </motion.div>
           </AnimatePresence>
         </div>
@@ -211,40 +355,36 @@ export default function App() {
 
       <Counter index={index} total={total} onJump={jump} />
 
-      {counts.logged > 0 && (
-        <p className="progress">
-          {counts.logged} of {total} logged
-        </p>
-      )}
+      <Logger
+        lead={lead}
+        onStatus={(s) => lead && master.setStatus(lead.id, s)}
+        onOwner={(o) => lead && master.setOwner(lead.id, o)}
+      />
 
       <div className="tools">
-        <button type="button" onClick={() => setUploaded(null)} className="tool">
-          {uploaded ? 'Drop another file' : 'Open a file'}
+        <button type="button" onClick={() => setView('add')} className="tool">
+          Add leads
         </button>
-        {uploaded && (
-          <>
-            <span className="tool-sep" aria-hidden="true">
-              ·
-            </span>
-            <button
-              type="button"
-              className="tool"
-              onClick={() => {
-                setExportError('')
-                // The Excel writer is fetched on click; a failed chunk load must
-                // say so rather than leaving a button that does nothing.
-                exportXlsx(uploaded.leads, uploaded.fileName).catch(() =>
-                  setExportError('Could not build the .xlsx. Reload and try again.'),
-                )
-              }}
-            >
-              Download cleaned .xlsx
-            </button>
-          </>
-        )}
-        {uploaded?.fileName && <span className="tool-file">{uploaded.fileName}</span>}
+        <span className="tool-sep" aria-hidden="true">·</span>
+        <button type="button" onClick={() => setView('overview')} className="tool">
+          Overview
+        </button>
+        <span className="tool-sep" aria-hidden="true">·</span>
+        <button
+          type="button"
+          className="tool"
+          onClick={() => {
+            setExportError('')
+            exportMaster(master.leads).catch(() =>
+              setExportError('Could not build the .xlsx. Reload and try again.'),
+            )
+          }}
+        >
+          Export master .xlsx
+        </button>
       </div>
 
+      {flash && <p className="flash">{flash}</p>}
       {exportError && (
         <p className="notice" role="alert">
           {exportError}

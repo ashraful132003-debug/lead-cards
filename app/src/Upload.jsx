@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
 import { leadsFromCsv, ScrapeError, guessRegion, isScrapeHeader } from './lib/clean'
 import { IMPORT_FIELDS, parseFile } from './lib/import'
+import { isMasterFile, masterFromRows } from './lib/masterExport'
 import Mapper from './Mapper'
 import CountrySelect from './CountrySelect'
 
@@ -25,7 +26,7 @@ const ACCEPT =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,' +
   'application/vnd.ms-excel'
 
-export default function Upload({ config, onLeads }) {
+export default function Upload({ config, onNewLeads, onMaster }) {
   const countries = useCountries()
   const [region, setRegion] = useState(() => {
     const guess = guessRegion()
@@ -45,9 +46,14 @@ export default function Upload({ config, onLeads }) {
       setBusy(true)
       try {
         const parsed = await parseFile(file)
-        // A raw Maps scrape has fixed columns and needs no mapping — straight to cards.
+        // A previously-exported master reloads the whole deck, deduped.
+        if (isMasterFile(parsed.columns)) {
+          onMaster(masterFromRows(parsed.rows), parsed.fileName)
+          return
+        }
+        // A raw Maps scrape has fixed columns and needs no mapping.
         if (parsed.isCsv && isScrapeHeader(parsed.columns)) {
-          onLeads(leadsFromCsv(parsed.text, { region, config }), {
+          onNewLeads(leadsFromCsv(parsed.text, { region, config }), {
             region,
             fileName: parsed.fileName,
           })
@@ -65,7 +71,7 @@ export default function Upload({ config, onLeads }) {
         setBusy(false)
       }
     },
-    [region, config, onLeads],
+    [region, config, onNewLeads, onMaster],
   )
 
   if (pending) {
@@ -77,7 +83,7 @@ export default function Upload({ config, onLeads }) {
         setRegion={setRegion}
         countries={countries}
         config={config}
-        onBuild={(leads) => onLeads(leads, { region, fileName: pending.fileName })}
+        onBuild={(leads) => onNewLeads(leads, { region, fileName: pending.fileName })}
         onBack={() => setPending(null)}
       />
     )

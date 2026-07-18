@@ -193,22 +193,44 @@ body::before {
   user-select: none;
 }
 
-/* Sits in the corner, out of the reading flow, so its presence or absence never
-   shifts a single line of the card. Coloured by log status, never green. */
-.card-badge {
+/* Badges sit in the corner, out of the reading flow, so their presence or
+   absence never shifts a line of the card. */
+.card-badges {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 14px;
+  right: 14px;
   z-index: 2;
-  padding: 4px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+  max-width: 60%;
+}
+
+.card-badge {
+  padding: 4px 9px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--tone);
-  background: color-mix(in srgb, var(--tone) 16%, transparent);
-  border: 1px solid color-mix(in srgb, var(--tone) 42%, transparent);
+  white-space: nowrap;
+  color: var(--tone, var(--ink-3));
+  background: color-mix(in srgb, var(--tone, #ffffff) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone, #ffffff) 34%, transparent);
+}
+
+/* Part and owner badges are neutral — status keeps the colour. */
+.card-badge.part {
+  color: var(--ink-3);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--line-strong);
+}
+
+.card-badge.owner {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--line-strong);
 }
 
 .tone-sent {
@@ -1192,6 +1214,268 @@ body::before {
   cursor: default;
 }
 
+/* ---------------------------------------------------------------- logger */
+
+.logger {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(var(--card-w), calc(100vw - 40px));
+  margin-top: -6px;
+}
+
+.log-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.log-label {
+  flex: 0 0 46px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+}
+
+.log-chip {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.log-chip:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
+
+.log-chip.tone-sent.on,
+.log-chip.tone-called.on,
+.log-chip.tone-replied.on,
+.log-chip.tone-ignored.on {
+  color: var(--tone);
+  border-color: color-mix(in srgb, var(--tone) 55%, transparent);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+
+.owner-chip.on {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* --------------------------------------------------------- parts filter */
+
+.parts-filter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(760px, calc(100vw - 32px));
+  margin-bottom: -6px;
+}
+
+.part-chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.part-chip:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.part-chip.on {
+  color: var(--bg);
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+/* ---------------------------------------------------------- part prompt */
+
+.part-prompt {
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.pp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pp-field .micro {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.part-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  transition: border-color 0.14s ease;
+}
+
+.part-input:hover {
+  border-color: var(--line-strong);
+}
+
+.pp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.flash {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-2);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 16px;
+}
+
+/* ------------------------------------------------------------- overview */
+
+.overview {
+  width: min(640px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.ov-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ov-head h1 {
+  font-size: clamp(24px, 4vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.ov-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.ov-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 16px 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.ov-value {
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ov-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.ov-sub {
+  font-size: 12px;
+  color: var(--ink-4);
+}
+
+.ov-section h2 {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-4);
+  margin-bottom: 12px;
+}
+
+.ov-bar {
+  display: grid;
+  grid-template-columns: 92px 1fr 40px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 9px;
+}
+
+.ov-bar-label {
+  font-size: 13px;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ov-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+}
+
+.ov-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ov-bar-value {
+  font-size: 13px;
+  color: var(--ink-2);
+  text-align: right;
+}
+
+.ov-empty {
+  font-size: 13px;
+  color: var(--ink-4);
+}
+
 /* ------------------------------------------------------------- responsive */
 
 @media (max-width: 620px) {
@@ -1208,6 +1492,25 @@ body::before {
   .mp-row {
     grid-template-columns: 1fr;
     gap: 8px;
+  }
+
+  .ov-tiles {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .ov-bar {
+    grid-template-columns: 76px 1fr 32px;
+    gap: 8px;
+  }
+
+  .logger {
+    width: 100%;
+  }
+
+  /* Thumb-sized log / owner / part chips on phones (verify_ui m1). */
+  .log-chip,
+  .part-chip {
+    min-height: 44px;
   }
 
 

@@ -1,6 +1,6 @@
-import { useState } from 'react'
 import { dirOf, formatCount, formatRating } from './text'
-import { LOG_STATUSES, statusMeta } from './lib/log'
+import { statusMeta } from './lib/log'
+import { ownerLabel } from './lib/master'
 
 function Stars({ rating }) {
   if (typeof rating !== 'number') return null
@@ -26,9 +26,6 @@ function WaGlyph() {
 /** The action. Everything else on the card exists to support this one element. */
 function Phone({ lead }) {
   if (!lead.phoneE164) {
-    // Label above the value, same as every other state. A full-size em dash
-    // here reads as a redaction bar or a stalled skeleton, not as absence —
-    // so the words carry it and the dash stays quiet.
     return (
       <div className="phone none">
         <span className="micro">No number yet</span>
@@ -37,8 +34,6 @@ function Phone({ lead }) {
     )
   }
 
-  // A number we flagged unusable never gets a wa.me link — it would open a dead
-  // chat. It gets tel: and says so plainly. A fact about the lead, not an error.
   const usable = lead.whatsappOk && lead.waLink
   const href = usable ? lead.waLink : `tel:${lead.phoneE164}`
 
@@ -50,7 +45,6 @@ function Phone({ lead }) {
       rel={usable ? 'noreferrer' : undefined}
     >
       <span className="micro">{usable ? 'WhatsApp' : 'Call only'}</span>
-      {/* bdi keeps '+91 …' reading left-to-right even inside an RTL card. */}
       <bdi className="digits tnum" dir="ltr">
         {lead.phoneDisplay || lead.phoneE164}
       </bdi>
@@ -58,43 +52,9 @@ function Phone({ lead }) {
   )
 }
 
-/**
- * The contact + log row. Fixed height and always present, so a card with a
- * WhatsApp number, a landline, or no number at all stays exactly as tall.
- */
-function Actions({ lead, status, onLog }) {
-  const [logging, setLogging] = useState(false)
+/** WhatsApp + Call. Fixed height, always present, so every contact state is the same size. */
+function Actions({ lead }) {
   const usable = lead.whatsappOk && lead.waLink
-  const current = statusMeta(status)
-
-  if (logging) {
-    return (
-      <div className="card-actions logging">
-        {LOG_STATUSES.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            className={`log-opt tone-${s.tone} ${status === s.key ? 'on' : ''}`}
-            onClick={() => {
-              onLog(status === s.key ? '' : s.key)
-              setLogging(false)
-            }}
-          >
-            {s.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="log-opt log-cancel"
-          onClick={() => setLogging(false)}
-          aria-label="Cancel"
-        >
-          ✕
-        </button>
-      </div>
-    )
-  }
-
   return (
     <div className="card-actions">
       {usable ? (
@@ -114,34 +74,32 @@ function Actions({ lead, status, onLog }) {
       ) : (
         <span className="act act-empty">No number to contact</span>
       )}
-
-      <button
-        type="button"
-        className={`act act-log ${current ? `logged tone-${current.tone}` : ''}`}
-        onClick={() => setLogging(true)}
-        aria-haspopup="true"
-      >
-        {current ? current.label : 'Log'}
-      </button>
     </div>
   )
 }
 
-export default function Card({ lead, status = '', onLog }) {
+export default function Card({ lead }) {
   const meta = [
     lead.category,
     typeof lead.reviewCount === 'number' ? `${formatCount(lead.reviewCount)} reviews` : '',
   ].filter(Boolean)
 
-  const current = statusMeta(status)
+  const current = statusMeta(lead.status)
+  const owner = ownerLabel(lead.owner)
   const igHandle = lead.instagramHandle ? lead.instagramHandle.replace(/^@/, '') : ''
 
   return (
     <article className="card">
-      {current && (
-        <span className={`card-badge tone-${current.tone}`} aria-label={`Logged: ${current.label}`}>
-          {current.label}
-        </span>
+      {(current || owner || lead.part) && (
+        <div className="card-badges">
+          {lead.part && <span className="card-badge part">{lead.part}</span>}
+          {owner && <span className="card-badge owner">{owner}</span>}
+          {current && (
+            <span className={`card-badge tone-${current.tone}`} aria-label={`Logged: ${current.label}`}>
+              {current.label}
+            </span>
+          )}
+        </div>
       )}
 
       <header className="card-head">
@@ -173,7 +131,7 @@ export default function Card({ lead, status = '', onLog }) {
         )}
       </div>
 
-      <Actions lead={lead} status={status} onLog={onLog} />
+      <Actions lead={lead} />
 
       <footer className="card-foot">
         {lead.address && (

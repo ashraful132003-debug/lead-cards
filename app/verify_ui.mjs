@@ -32,7 +32,7 @@ async function pickCountry(p, code) {
   await opt.click()
 }
 
-/** Get to a deck by whichever door is open: a prebuilt one, or the drop zone. */
+/** Get to a deck by whichever door is open: an existing master, or the drop zone. */
 async function openDeck(p) {
   await p.goto(URL, { waitUntil: 'networkidle' })
   await p.waitForSelector('.card:not(.skeleton), .dropzone', { timeout: 10000 })
@@ -43,6 +43,10 @@ async function openDeck(p) {
       mimeType: 'text/csv',
       buffer: readFileSync(CSV),
     })
+    // A dropped batch names its part before it joins the master.
+    await p.waitForSelector('.part-prompt', { timeout: 8000 })
+    await p.locator('.part-input').fill('Sample')
+    await p.locator('.part-add').click()
   }
   await p.waitForSelector('.card:not(.skeleton)', { timeout: 15000 })
 }

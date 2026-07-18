@@ -4,9 +4,11 @@ Turns a lead list into a deck of calling cards. One lead per card, WhatsApp
 number front and centre, an **Open in WhatsApp** button, arrows to move through
 the deck, and a one-tap **Log** so you remember who you messaged.
 
-Feed it a Google Maps scrape **or any spreadsheet of your own** — CSV or Excel.
-Works for **any niche, in any country**. Real estate in Jayanagar is only the
-sample data — see [PRD.md](PRD.md) §2.
+Every file you drop **appends into one de-duplicated master deck**, split into
+**parts** you can filter by, with an **Overview** of who has logged what. Feed it
+a Google Maps scrape **or any spreadsheet of your own** — CSV or Excel. Works for
+**any niche, in any country**. Real estate in Jayanagar is only the sample data
+— see [PRD.md](PRD.md) §2.
 
 ---
 
@@ -17,11 +19,56 @@ cd app && npm install && npm run dev        # http://localhost:5173
 ```
 
 **Drop a file on the page.** Pick the country the numbers are from, drop a CSV
-or Excel file, get cards. The file is read in your browser and never uploaded
-anywhere. No Python needed for this path.
+or Excel file, give the batch a **part label**, and it appends into the master
+deck. The file is read in your browser and never uploaded anywhere. No Python
+needed for this path.
 
 - A **raw Maps scrape** turns straight into cards — nothing to configure.
-- **Any other sheet** gets a quick column-matching step (below), then cards.
+- **Any other sheet** gets a quick column-matching step (below).
+- A **master export** dropped back in reloads the whole deck (see Google Sheets).
+
+## The master deck
+
+There is one growing list. Each dropped batch is appended to it and tagged with
+the **part label** you type (e.g. `Batch A`, `Downtown`). Above the deck, chips
+let you filter to **one part, several, or all**.
+
+**De-duplication.** A lead is the same lead when its **name, phone and address**
+all match. On append, any duplicate — already in the master or repeated inside
+the batch — is **dropped on sight**, and the row already there is left untouched
+(its owner and log status are never overwritten). So you can re-drop overlapping
+scrapes safely.
+
+The master persists in your browser (IndexedDB), so a reload shows the same deck.
+
+## Log your outreach
+
+Under each card:
+
+- **Log** — a call status: **Messaged**, **Called**, **Replied**, or **Ignored**.
+- **Owner** — assign the lead to exactly one of **Sahid**, **Anas**, or
+  **Ashraful** (tap again to clear).
+
+Both show as badges on the card. The **Overview** tab (button under the deck)
+totals it all: leads, logged vs unlogged, WhatsApp-able, and a breakdown **by
+owner, by status, and by part** — so you can see who has worked how much.
+
+## Keep the master in Google Sheets
+
+The app is a static site with no server, so the shared master lives in a Google
+Sheet and the app reads and writes it as a file:
+
+1. **Export master .xlsx** (button under the deck) — the whole deduped deck, one
+   row per lead, with `part`, `assigned_to` (owner) and `status` columns.
+2. Upload / paste that into your Google Sheet — that is the shared master.
+3. To pick up the latest, **download the sheet** (File → Download → `.csv` or
+   `.xlsx`) and **drop it back on the app**. It is recognised as a master file
+   and reloads the whole deck — owners, statuses and parts intact — no part
+   prompt, no re-mapping.
+
+Everyone works from the same exported/imported master, so the dedup and the log
+stay consistent across the three of you. (A dropped master **replaces** the local
+deck, so export your own changes before importing someone else's.)
 
 ## Bring your own spreadsheet
 
@@ -59,43 +106,27 @@ landline or tollfree number shows **Call only**, never a dead WhatsApp link.
 
 Regenerate them with `cd app && node make_sample_sheets.mjs`.
 
-## Log your outreach
+## The Python pipeline (optional)
 
-Each card has a **Log** button: mark it **Messaged**, **Called**, **Replied**,
-or **Ignored**. A coloured badge stays on the card and a `N of M logged` line
-sits under the counter. The log is saved in your browser per deck (keyed to each
-lead's stable id), so re-dropping the same file shows the same log. Nothing
-leaves the machine.
-
-## The Excel loop (optional)
-
-Use this when you want to fill in `owner_name`, fix a number by hand, or keep a
-sheet as the record. Two routes to the same file:
-
-**From the browser** — after dropping a scrape, hit **Download cleaned .xlsx**.
-
-**From the pipeline** —
+The browser does everything above with no Python. The pipeline is still here for
+cleaning a raw scrape into an editable sheet, or keeping one as the record:
 
 ```bash
 pip install pandas openpyxl phonenumbers pyyaml
 
 python pipeline/clean.py --csv "data/google (8).csv"   # raw CSV -> leads.xlsx
 #            ... open leads.xlsx, fill owner_name, fix any bad numbers ...
-python pipeline/build.py                               # leads.xlsx -> app/public/leads/
 ```
 
-Once `build.py` has run, the app opens straight on that deck instead of the drop
-zone. Re-running `clean.py` **merges on `id`** and never overwrites `owner_name`,
-`instagram_handle`, `notes`, or a number you fixed by hand.
+`clean.py` re-run **merges on `id`** and never overwrites `owner_name`,
+`instagram_handle`, `notes`, or a number you fixed by hand. Drop the resulting
+`leads.xlsx` on the app (it goes through the mapper) to bring it into the master.
 
-`clean.py` and `build.py` are deliberately separate: the human edit happens
-between them, so a build can never quietly re-clean over your work.
-
-> **Two cleaners, one set of rules.** The browser and the pipeline each
-> implement the same cleaning. That is a liability, so `app/verify_parity.mjs`
-> checks them field-for-field on the same CSV and fails if they ever disagree.
-> Both read their vocabulary from `config.yaml` (projected to `config.json` by
-> `pipeline/emit_config.py`) rather than each keeping their own copy.
+> **Two cleaners, one set of rules.** The browser cleaner (`app/src/lib/clean.js`)
+> and the pipeline (`pipeline/clean.py`) implement the same cleaning. That is a
+> liability, so `app/verify_parity.mjs` checks them field-for-field on the same
+> CSV and fails if they ever disagree. Both read their vocabulary from
+> `config.yaml` (projected to `config.json` by `pipeline/emit_config.py`).
 
 ## Deploy it
 
@@ -106,10 +137,12 @@ cd app && npm run build     # -> app/dist/  (~600 KB, drop it on any host)
 ```
 
 `dist/` works from a domain root *and* from a subpath (`user.github.io/lead-cards/`)
-without a rebuild. Netlify, Vercel, GitHub Pages, S3, or any static server.
+without a rebuild. Netlify, Vercel, GitHub Pages, S3, or any static server. A
+committed `config.json` and a `netlify.toml` mean the build is self-contained —
+no Python at deploy time.
 
-New leads don't need a rebuild — the data lives in `dist/leads/`, not in the JS
-bundle. Re-run the pipeline and copy the shards across.
+There is no data to deploy: leads live in the browser's master (and your Google
+Sheet), not in the bundle. Re-deploy only when the code changes.
 
 ## A different country or niche
 
@@ -172,18 +205,20 @@ pipeline/
   scale_test.py          builds a huge synthetic deck and measures it
   verify_*.py            the PRD's acceptance criteria
 app/
+  src/App.jsx            master-centric slider: parts filter, part prompt, tools
   src/Upload.jsx         the drop zone + country picker + columns guide
+  src/CountrySelect.jsx  the searchable country combobox
   src/Mapper.jsx         the column mapper (your headers -> card fields)
+  src/Card.jsx           one lead — number, WhatsApp/Call, status/owner/part badges
+  src/Logger.jsx         status + single-owner controls under the deck
+  src/Overview.jsx       counts by owner, status and part
+  src/lib/master.js      the master deck: dedup (name+phone+address), IndexedDB, stats
+  src/lib/masterExport.js  master <-> .xlsx for the Google Sheet loop
   src/lib/clean.js       the browser cleaner — same rules as clean.py
   src/lib/import.js      spreadsheet parse + auto-guess mapping + row -> card
-  src/lib/log.js         the per-lead call log (localStorage)
-  src/lib/export.js      cleaned leads -> .xlsx, in the §5 schema
-  src/deck.js            fetches one shard at a time
-  src/Card.jsx           one lead — number, WhatsApp/Call actions, Log
-  src/App.jsx            the slider
+  src/lib/log.js         the call-status vocabulary
   make_sample_sheets.mjs writes data/samples/*.xlsx
-  public/config.json     generated from config.yaml
-  public/leads/          generated — meta.json + NNNN.json shards
+  public/config.json     generated from config.yaml (committed for static hosts)
 ```
 
 ## Things worth knowing
