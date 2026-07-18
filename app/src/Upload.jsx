@@ -3,6 +3,7 @@ import { getCountries, getCountryCallingCode } from 'libphonenumber-js'
 import { leadsFromCsv, ScrapeError, guessRegion, isScrapeHeader } from './lib/clean'
 import { IMPORT_FIELDS, parseFile } from './lib/import'
 import Mapper from './Mapper'
+import CountrySelect from './CountrySelect'
 
 /** Country list comes from libphonenumber itself — never a list we typed out. */
 function useCountries() {
@@ -14,11 +15,8 @@ function useCountries() {
       names = null
     }
     return getCountries()
-      .map((c) => ({
-        code: c,
-        label: `${names?.of(c) || c}  +${getCountryCallingCode(c)}`,
-      }))
-      .sort((a, b) => a.label.localeCompare(b.label))
+      .map((c) => ({ code: c, name: names?.of(c) || c, dial: getCountryCallingCode(c) }))
+      .sort((a, b) => a.name.localeCompare(b.name))
   }, [])
 }
 
@@ -98,19 +96,13 @@ export default function Upload({ config, onLeads }) {
         </p>
       </div>
 
-      <label className="up-region">
-        <span className="micro">Country the numbers are from</span>
-        <select value={region} onChange={(e) => setRegion(e.target.value)}>
-          {countries.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-        <span className="hint">
-          Sets how phone numbers are read — a landline here is a landline everywhere.
-        </span>
-      </label>
+      <CountrySelect
+        value={region}
+        onChange={setRegion}
+        countries={countries}
+        label="Country the numbers are from"
+        hint="Sets how phone numbers are read — a landline here is a landline everywhere."
+      />
 
       <div
         className={`dropzone ${over ? 'over' : ''} ${busy ? 'busy' : ''}`}

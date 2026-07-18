@@ -24,12 +24,20 @@ const consoleErrors = []
 page.on('console', (m) => m.type() === 'error' && consoleErrors.push(m.text()))
 page.on('pageerror', (e) => consoleErrors.push(String(e)))
 
+/** Pick a country in the custom combobox the way a person does. */
+async function pickCountry(p, code) {
+  await p.locator('.cs-trigger').first().click()
+  const opt = p.locator(`.cs-option[data-code="${code}"]`)
+  await opt.scrollIntoViewIfNeeded()
+  await opt.click()
+}
+
 /** Get to a deck by whichever door is open: a prebuilt one, or the drop zone. */
 async function openDeck(p) {
   await p.goto(URL, { waitUntil: 'networkidle' })
   await p.waitForSelector('.card:not(.skeleton), .dropzone', { timeout: 10000 })
   if (await p.locator('.dropzone').count()) {
-    await p.selectOption('.up-region select', 'IN')
+    await pickCountry(p, 'IN')
     await p.setInputFiles('.dropzone input[type=file]', {
       name: 'google (8).csv',
       mimeType: 'text/csv',

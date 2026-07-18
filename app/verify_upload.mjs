@@ -14,6 +14,15 @@ const check = (n, desc, ok, detail = '') => {
   if (!ok) fails.push(n)
 }
 
+// The country picker is now a custom combobox, so a person (and this test)
+// opens it and clicks a country rather than driving a native <select>.
+async function pickCountry(page, code) {
+  await page.locator('.cs-trigger').first().click()
+  const opt = page.locator(`.cs-option[data-code="${code}"]`)
+  await opt.scrollIntoViewIfNeeded()
+  await opt.click()
+}
+
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })
 const errors = []
@@ -31,9 +40,11 @@ check('u1', 'app opens on the drop zone when no deck is built', headline.length 
   `headline: "${headline}"`)
 
 // u2 — the country list is real and comes from libphonenumber, not a typed list
-const opts = await page.locator('.up-region select option').count()
+await page.locator('.cs-trigger').click()
+const opts = await page.locator('.cs-option').count()
 check('u2', 'country picker is populated from libphonenumber metadata', opts > 200,
   `${opts} countries in the picker`)
+await page.keyboard.press('Escape')
 
 // u3 — any non-scrape file opens the column mapper (the bring-your-own-sheet
 // path), and it never surfaces a raw scraper column name to the person mapping.
@@ -52,7 +63,7 @@ await page.locator('.map-back').click()
 await page.waitForSelector('.dropzone')
 
 // u4 — the real scrape becomes cards
-await page.selectOption('.up-region select', 'IN')
+await pickCountry(page, 'IN')
 await page.setInputFiles('.dropzone input[type=file]', {
   name: 'google (8).csv',
   mimeType: 'text/csv',
@@ -77,7 +88,7 @@ check('u5', 'a WhatsApp number is parsed and linked from the browser cleaner',
 // u6 — a German scrape needs only the picker
 await page.locator('.tools .tool').first().click()
 await page.waitForSelector('.dropzone')
-await page.selectOption('.up-region select', 'DE')
+await pickCountry(page, 'DE')
 await page.setInputFiles('.dropzone input[type=file]', {
   name: 'demo-zahnarzt-berlin.csv',
   mimeType: 'text/csv',
@@ -132,7 +143,7 @@ check('u8', 'Download produces a real .xlsx in the §5 schema',
 // already matched. This is the whole point of the mapper: no renaming headers.
 await page.locator('.tools .tool').first().click()
 await page.waitForSelector('.dropzone')
-await page.selectOption('.up-region select', 'US')
+await pickCountry(page, 'US')
 
 const sheet = XLSX.utils.aoa_to_sheet([
   ['Business Name', 'Contact', 'Phone', 'Category', 'Website', 'Notes'],

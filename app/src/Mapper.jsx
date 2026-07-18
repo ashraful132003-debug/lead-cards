@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { IMPORT_FIELDS, guessMapping, leadsFromRows } from './lib/import'
 import { cleanCell } from './lib/clean'
+import CountrySelect from './CountrySelect'
 
 /**
  * Match the columns of an arbitrary spreadsheet to the card's fields.
@@ -52,16 +53,13 @@ export default function Mapper({ columns, rows, region, setRegion, countries, co
         </p>
       </div>
 
-      <label className="mp-region">
-        <span className="micro">Country the numbers are from</span>
-        <select value={region} onChange={(e) => setRegion(e.target.value)}>
-          {countries.map((c) => (
-            <option key={c.code} value={c.code}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CountrySelect
+        value={region}
+        onChange={setRegion}
+        countries={countries}
+        label="Country the numbers are from"
+        compact
+      />
 
       <div className="mp-grid">
         {IMPORT_FIELDS.map((f) => {

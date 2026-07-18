@@ -699,13 +699,16 @@ body::before {
   max-width: 52ch;
 }
 
-.up-region {
+/* ------------------------------------------------------- country select */
+
+.cs {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
 
-.up-region .micro {
+.cs-label {
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.18em;
@@ -713,37 +716,168 @@ body::before {
   color: var(--ink-3);
 }
 
-.up-region select {
-  appearance: none;
+.cs-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
   min-height: 48px;
+  padding: 0 14px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
   color: var(--ink);
   font: inherit;
   font-size: 15px;
-  padding: 0 40px 0 14px;
   cursor: pointer;
-  /* Chevron drawn in the border colour — no icon font, no image request. */
-  background-image: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%),
-    linear-gradient(135deg, var(--ink-3) 50%, transparent 50%);
-  background-position: calc(100% - 20px) 21px, calc(100% - 14px) 21px;
-  background-size: 6px 6px, 6px 6px;
-  background-repeat: no-repeat;
-  transition: border-color 0.14s ease;
+  text-align: left;
+  transition: border-color 0.14s ease, background 0.14s ease;
 }
 
-.up-region select:hover {
+.cs-trigger:hover {
   border-color: var(--line-strong);
 }
 
-.up-region option {
-  background: var(--card);
+.cs.compact .cs-trigger {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.cs-current {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-flag {
+  font-size: 18px;
+  line-height: 1;
+  flex: none;
+}
+
+.cs-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cs-dial {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 13px;
+  flex: none;
+}
+
+.cs-chev {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: var(--ink-3);
+  transition: transform 0.16s ease, color 0.14s ease;
+}
+
+.cs-trigger[aria-expanded='true'] {
+  border-color: var(--line-strong);
+}
+
+.cs-trigger[aria-expanded='true'] .cs-chev {
+  transform: rotate(180deg);
   color: var(--ink);
 }
 
-.up-region .hint {
+/* The custom list — this is the whole point: it obeys the dark theme, where a
+   native <select>'s popup never did. */
+.cs-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  padding: 8px;
+  background: var(--bg-floating, #1b1b24);
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  box-shadow: var(--lift);
+}
+
+.cs.compact .cs-panel {
+  top: calc(100% + 30px);
+}
+
+.cs-search {
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: 6px;
+  padding: 0 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+.cs-search::placeholder {
+  color: var(--ink-4);
+}
+
+.cs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cs-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cs-option.active {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+}
+
+.cs-option.sel {
+  color: var(--ink);
+}
+
+.cs-option.sel::after {
+  content: '✓';
+  margin-left: auto;
+  color: var(--wa);
+  font-size: 13px;
+}
+
+.cs-option.sel .cs-dial {
+  margin-left: 0;
+}
+
+.cs-empty {
+  padding: 14px 10px;
+  color: var(--ink-4);
+  font-size: 13px;
+}
+
+.cs-hint {
   font-size: 12.5px;
   color: var(--ink-4);
   line-height: 1.45;
@@ -921,21 +1055,6 @@ body::before {
   max-width: 56ch;
 }
 
-.mp-region {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.mp-region .micro {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-
-.mp-region select,
 .map-select {
   appearance: none;
   width: 100%;
@@ -956,16 +1075,10 @@ body::before {
   transition: border-color 0.14s ease;
 }
 
-.mp-region select {
-  min-height: 48px;
-}
-
-.mp-region select:hover,
 .map-select:hover {
   border-color: var(--line-strong);
 }
 
-.mp-region option,
 .map-select option {
   background: var(--card);
   color: var(--ink);
